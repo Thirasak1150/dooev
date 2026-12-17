@@ -10,7 +10,6 @@ import {
   Coins,
   Eye,
   Gauge,
-  Loader2,
   Lock,
   LogOut,
   MessageSquare,
@@ -20,6 +19,7 @@ import {
   Users,
   Zap,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { formatInteger, formatNumber, formatThb } from "@/lib/ev-calc";
 import type {
   AdminCustomerSummary,
@@ -54,6 +54,23 @@ interface AdminOverviewResponse {
 }
 
 type AdminTab = "customers" | "cars" | "sessions";
+
+const AVATAR_GRADIENTS = [
+  "from-sky-400 to-blue-600",
+  "from-emerald-400 to-teal-600",
+  "from-violet-400 to-purple-600",
+  "from-amber-400 to-orange-500",
+  "from-rose-400 to-pink-600",
+  "from-cyan-400 to-sky-600",
+] as const;
+
+function avatarGradient(seed: string) {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) {
+    h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_GRADIENTS[h % AVATAR_GRADIENTS.length];
+}
 
 export function AdminDashboard() {
   const [checkingAuth, setCheckingAuth] = useState(true);
@@ -131,49 +148,52 @@ export function AdminDashboard() {
 
   if (checkingAuth) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
-      </div>
+      <main className="flex min-h-screen items-center justify-center bg-background">
+        <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-border border-t-primary" />
+      </main>
     );
   }
 
   if (!authenticated) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-100 p-4">
-        <div className="w-full max-w-sm rounded-3xl bg-white p-7 shadow-xl border border-slate-200">
+      <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+        <div className="fixed right-4 top-4">
+          <ThemeToggle />
+        </div>
+        <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-sm">
           <div className="flex flex-col items-center text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-emerald-400 shadow-lg">
-              <ShieldCheck className="h-7 w-7" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-emerald-400 dark:bg-primary dark:text-white">
+              <ShieldCheck className="h-5 w-5" />
             </div>
-            <h1 className="mt-4 text-xl font-extrabold text-slate-900">
+            <h1 className="mt-3.5 text-lg font-semibold tracking-tight text-foreground">
               EV Charge Admin
             </h1>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               เข้าสู่ระบบหลังบ้านเพื่อจัดการรุ่นรถ EV และดูข้อมูลลูกค้า
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="mt-6 space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+          <form onSubmit={handleLogin} className="mt-5 space-y-4">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                 รหัสผ่านแอดมิน
-              </label>
+              </span>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
                   type="password"
                   required
                   autoFocus
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="กรอกรหัสผ่าน (ค่าเริ่มต้น: admin1234)"
-                  className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  placeholder="ค่าเริ่มต้น: admin1234"
+                  className="h-10 w-full rounded-lg border border-input bg-card pl-9 pr-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
               </div>
-            </div>
+            </label>
 
             {loginError && (
-              <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600">
+              <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600 dark:border-red-400/30 dark:bg-red-500/10 dark:text-red-300">
                 {loginError}
               </p>
             )}
@@ -181,23 +201,23 @@ export function AdminDashboard() {
             <button
               type="submit"
               disabled={loggingIn}
-              className="w-full rounded-xl bg-slate-900 py-3 text-sm font-bold text-white transition hover:bg-slate-800 disabled:opacity-60"
+              className="h-10 w-full rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-95 disabled:opacity-50"
             >
-              {loggingIn ? "กำลังตรวจสอบ..." : "เข้าสู่ระบบหลังบ้าน"}
+              {loggingIn ? "กำลังตรวจสอบ..." : "เข้าสู่ระบบ"}
             </button>
           </form>
 
           <div className="mt-5 text-center">
             <Link
               href="/"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-emerald-700"
+              className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition hover:text-foreground"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               กลับไปหน้า LINE LIFF ผู้ใช้งาน
             </Link>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -212,22 +232,17 @@ export function AdminDashboard() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-emerald-400">
-              <Zap className="h-5 w-5" />
+    <div className="min-h-screen bg-background">
+      {/* Frosted glass top navbar matching OCPP-Plankton */}
+      <header className="sticky top-0 z-30 border-b border-black/[.08] bg-[rgba(251,251,253,.82)] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-[rgba(15,15,19,.82)]">
+        <div className="mx-auto flex h-12 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-emerald-400 dark:bg-primary dark:text-white">
+              <Zap className="h-3.5 w-3.5" />
             </div>
-            <div>
-              <h1 className="text-base font-extrabold text-slate-900">
-                EV Charge Admin Panel
-              </h1>
-              <p className="text-xs text-slate-500">
-                ระบบจัดการข้อมูลลูกค้า & คลังรุ่นรถ EV (LINE LIFF)
-              </p>
-            </div>
+            <span className="text-sm font-semibold tracking-tight text-foreground">
+              EV Charge Admin
+            </span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -235,257 +250,267 @@ export function AdminDashboard() {
               type="button"
               onClick={fetchOverview}
               disabled={loadingData}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex h-[30px] items-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition hover:border-input hover:text-foreground"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 ${loadingData ? "animate-spin" : ""}`}
+                className={`h-3 w-3 ${loadingData ? "animate-spin" : ""}`}
               />
-              รีเฟรช
+              <span className="hidden sm:inline">รีเฟรช</span>
             </button>
+            <ThemeToggle />
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
+              className="inline-flex h-[30px] items-center gap-1 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground transition hover:opacity-95"
             >
-              เปิดหน้า LIFF
+              เปิด LIFF
             </Link>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-600"
+              title="ออกจากระบบ"
+              className="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition hover:border-red-300 hover:text-red-600 dark:hover:border-red-500/40 dark:hover:text-red-400"
             >
               <LogOut className="h-3.5 w-3.5" />
-              ออก
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-        {/* LINE Connection Status Bar */}
-        {data && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="font-bold text-slate-700">
-                สถานะการเชื่อมต่อ LINE:
-              </span>
+      <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-7 sm:px-6">
+        {/* Page Heading + LINE Connection Pills */}
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">
+              ระบบหลังบ้าน EV Charge LIFF
+            </h1>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              จัดการรุ่นรถ EV อัปโหลดรูปภาพ ติดตามลูกค้า และตรวจสอบประวัติการชาร์จผ่าน LINE
+            </p>
+          </div>
+
+          {data && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold ${
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium ${
                   data.lineConfig.hasLiffId
-                    ? "bg-emerald-100 text-emerald-800"
-                    : "bg-amber-100 text-amber-800"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300"
+                    : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300"
                 }`}
               >
-                LIFF ID: {data.lineConfig.hasLiffId ? "เชื่อมต่อแล้ว" : "โหมด Demo"}
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    data.lineConfig.hasLiffId ? "bg-emerald-500" : "bg-amber-500"
+                  }`}
+                />
+                LIFF: {data.lineConfig.hasLiffId ? "Live" : "Demo"}
               </span>
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold ${
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium ${
                   data.lineConfig.hasChannelToken
-                    ? "bg-emerald-100 text-emerald-800"
-                    : "bg-amber-100 text-amber-800"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300"
+                    : "border-border bg-card text-muted-foreground"
                 }`}
               >
-                LINE Push API:{" "}
-                {data.lineConfig.hasChannelToken ? "พร้อมส่งจริง" : "จำลองข้อความ"}
+                Push API: {data.lineConfig.hasChannelToken ? "Ready" : "Simulated"}
               </span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold ${
-                  data.lineConfig.hasChannelSecret
-                    ? "bg-emerald-100 text-emerald-800"
-                    : "bg-slate-100 text-slate-600"
-                }`}
-              >
-                Webhook Signature:{" "}
-                {data.lineConfig.hasChannelSecret ? "เปิดใช้งาน" : "โหมดทดสอบ"}
+              <span className="rounded-full border border-border bg-card px-2.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                /api/line/webhook
               </span>
             </div>
-            <span className="font-mono text-[11px] text-slate-400">
-              Webhook: /api/line/webhook
-            </span>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* KPI Cards */}
+        {/* Stats overview — OCPP-Plankton admin card grid */}
         {data && (
-          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-5">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-                <Users className="h-4 w-4 text-emerald-600" />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Users className="h-3.5 w-3.5" />
                 ลูกค้าทั้งหมด
               </div>
-              <p className="mt-2 text-2xl font-extrabold text-slate-900">
+              <p className="mt-2 font-mono text-2xl font-bold text-foreground tabular-nums">
                 {formatInteger(data.overview.totalUsers)}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-                <Car className="h-4 w-4 text-sky-600" />
-                รุ่นรถ EV ที่เปิดใช้
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Car className="h-3.5 w-3.5" />
+                รุ่นรถ EV
               </div>
-              <p className="mt-2 text-2xl font-extrabold text-slate-900">
+              <p className="mt-2 font-mono text-2xl font-bold text-foreground tabular-nums">
                 {formatInteger(data.overview.totalActiveCars)}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-                <Zap className="h-4 w-4 text-amber-500" />
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Zap className="h-3.5 w-3.5 text-emerald-500" />
                 รอบชาร์จทั้งหมด
               </div>
-              <p className="mt-2 text-2xl font-extrabold text-slate-900">
+              <p className="mt-2 font-mono text-2xl font-bold text-foreground tabular-nums">
                 {formatInteger(data.overview.totalSessions)}
               </p>
-              <p className="text-[11px] text-slate-400">
-                ครบ {data.overview.completedSessions} · รอยอดจริง{" "}
+              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+                ครบ {data.overview.completedSessions} · รอยอด{" "}
                 {data.overview.pendingSessions}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-                <Coins className="h-4 w-4 text-emerald-600" />
-                ยอดจ่ายจริงสะสม
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Coins className="h-3.5 w-3.5 text-primary" />
+                ยอดจ่ายจริงรวม
               </div>
-              <p className="mt-2 text-2xl font-extrabold text-emerald-700">
+              <p className="mt-2 font-mono text-2xl font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
                 ฿{formatThb(data.overview.totalActualCostThb)}
               </p>
-              <p className="text-[11px] text-slate-400">
+              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
                 {formatNumber(data.overview.totalActualKwh)} kWh
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs col-span-2 lg:col-span-1">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-                <Gauge className="h-4 w-4 text-sky-600" />
-                เฉลี่ยค่าไฟทั้งระบบ
+            <div className="col-span-2 rounded-2xl border border-border bg-card p-4 shadow-xs lg:col-span-1">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Gauge className="h-3.5 w-3.5 text-primary" />
+                เฉลี่ยทั้งระบบ
               </div>
-              <p className="mt-2 text-2xl font-extrabold text-sky-700">
+              <p className="mt-2 font-mono text-2xl font-bold text-primary tabular-nums">
                 {data.overview.avgCostPerKm !== null
-                  ? `${formatNumber(data.overview.avgCostPerKm)} ฿/กม.`
+                  ? `${formatNumber(data.overview.avgCostPerKm)} ฿`
                   : "-"}
               </p>
-              <p className="text-[11px] text-slate-400">
-                ระยะทางรวม {formatInteger(data.overview.totalDistanceKm)} กม.
+              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+                รวม {formatInteger(data.overview.totalDistanceKm)} กม.
               </p>
             </div>
           </div>
         )}
 
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-          <button
-            type="button"
-            onClick={() => setActiveTab("customers")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
-              activeTab === "customers"
-                ? "bg-slate-900 text-white shadow-sm"
-                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-            }`}
-          >
-            <Users className="h-4 w-4" />
-            ข้อมูลลูกค้า ({data?.customers.length || 0})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("cars")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
-              activeTab === "cars"
-                ? "bg-slate-900 text-white shadow-sm"
-                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-            }`}
-          >
-            <Car className="h-4 w-4" />
-            จัดการรุ่นรถ EV & อัปโหลดรูป ({data?.cars.length || 0})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("sessions")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
-              activeTab === "sessions"
-                ? "bg-slate-900 text-white shadow-sm"
-                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-            }`}
-          >
-            <MessageSquare className="h-4 w-4" />
-            ประวัติการชาร์จ & LINE Logs
-          </button>
+        {/* Segmented Tab Control — OCPP-Plankton dashboard style */}
+        <div className="inline-flex flex-wrap gap-1 rounded-xl border border-border bg-card p-1 shadow-xs">
+          {(
+            [
+              ["customers", `ข้อมูลลูกค้า (${data?.customers.length || 0})`, Users],
+              ["cars", `จัดการรุ่นรถ EV & รูป (${data?.cars.length || 0})`, Car],
+              ["sessions", "ประวัติชาร์จ & LINE Logs", MessageSquare],
+            ] as const
+          ).map(([key, label, Icon]) => {
+            const active = activeTab === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveTab(key)}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-medium transition ${
+                  active
+                    ? "bg-slate-900 text-white dark:bg-primary dark:text-white"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Tab 1: Customers */}
         {activeTab === "customers" && data && (
           <div className="space-y-4">
-            <div className="relative max-w-md">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <div className="relative max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
                 value={customerSearch}
                 onChange={(e) => setCustomerSearch(e.target.value)}
-                placeholder="ค้นหาชื่อลูกค้า, LINE ID, หรือรุ่นรถ..."
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-emerald-500 focus:outline-none"
+                placeholder="ค้นหาชื่อลูกค้า, LINE ID, รุ่นรถ..."
+                className="h-9 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-600">
+                  <thead className="border-b border-border bg-secondary/50 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                     <tr>
                       <th className="px-4 py-3">ลูกค้า (LINE)</th>
                       <th className="px-4 py-3">รถ EV ที่ใช้งาน</th>
                       <th className="px-4 py-3 text-right">รอบชาร์จ</th>
                       <th className="px-4 py-3 text-right">ยอดจ่ายจริง</th>
-                      <th className="px-4 py-3 text-right">ไฟรวม (kWh)</th>
+                      <th className="px-4 py-3 text-right">พลังงาน (kWh)</th>
                       <th className="px-4 py-3 text-right">เฉลี่ย ฿/กม.</th>
-                      <th className="px-4 py-3 text-center">จัดการ</th>
+                      <th className="px-4 py-3 text-right">รายละเอียด</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border/70">
                     {filteredCustomers.length === 0 ? (
                       <tr>
                         <td
                           colSpan={7}
-                          className="px-4 py-12 text-center text-sm text-slate-400"
+                          className="px-4 py-12 text-center text-xs text-muted-foreground"
                         >
-                          ยังไม่มีข้อมูลลูกค้าในระบบ — ลองเปิดหน้า LIFF แล้วเลือกรถและบันทึกการชาร์จดูได้เลย!
+                          ยังไม่มีข้อมูลลูกค้าในระบบ — ลองเปิดหน้า LIFF แล้วเลือกรถและบันทึกการชาร์จดูได้เลย
                         </td>
                       </tr>
                     ) : (
                       filteredCustomers.map((c) => (
-                        <tr key={c.lineUserId} className="hover:bg-slate-50/80">
+                        <tr
+                          key={c.lineUserId}
+                          className="transition hover:bg-secondary/40"
+                        >
                           <td className="px-4 py-3">
-                            <div className="font-bold text-slate-900">
-                              {c.displayName}
-                            </div>
-                            <div className="font-mono text-[11px] text-slate-400">
-                              {c.lineUserId}
+                            <div className="flex items-center gap-3">
+                              {c.pictureUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={c.pictureUrl}
+                                  alt={c.displayName}
+                                  className="h-8 w-8 rounded-full object-cover border border-border"
+                                />
+                              ) : (
+                                <span
+                                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-xs font-bold text-white ${avatarGradient(c.lineUserId)}`}
+                                >
+                                  {(c.displayName || "E").slice(0, 1).toUpperCase()}
+                                </span>
+                              )}
+                              <div className="min-w-0">
+                                <div className="truncate font-semibold text-foreground">
+                                  {c.displayName}
+                                </div>
+                                <div className="truncate font-mono text-[11px] text-muted-foreground">
+                                  {c.lineUserId}
+                                </div>
+                              </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 text-xs">
                             {c.activeCarLabel ? (
-                              <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                              <span className="font-medium text-foreground">
                                 {c.activeCarLabel}
                               </span>
                             ) : (
-                              <span className="text-xs text-slate-400">
+                              <span className="text-muted-foreground">
                                 ยังไม่เลือกรถ
                               </span>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-right font-semibold text-slate-700">
+                          <td className="px-4 py-3 text-right font-mono text-xs font-medium text-foreground tabular-nums">
                             {c.sessionCount}
                           </td>
-                          <td className="px-4 py-3 text-right font-bold text-emerald-700">
+                          <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
                             ฿{formatThb(c.totalActualCostThb)}
                           </td>
-                          <td className="px-4 py-3 text-right text-slate-700">
+                          <td className="px-4 py-3 text-right font-mono text-xs text-muted-foreground tabular-nums">
                             {formatNumber(c.totalActualKwh)}
                           </td>
-                          <td className="px-4 py-3 text-right font-bold text-sky-700">
+                          <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-primary tabular-nums">
                             {c.avgCostPerKm !== null
                               ? `${formatNumber(c.avgCostPerKm)} ฿`
                               : "-"}
                           </td>
-                          <td className="px-4 py-3 text-center">
+                          <td className="px-4 py-3 text-right">
                             <button
                               type="button"
                               onClick={() => setSelectedCustomerId(c.lineUserId)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-emerald-600 hover:text-white transition"
+                              className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition hover:border-primary hover:text-primary"
                             >
                               <Eye className="h-3.5 w-3.5" />
                               ดูประวัติ
@@ -508,54 +533,53 @@ export function AdminDashboard() {
 
         {/* Tab 3: Recent Sessions & LINE Logs */}
         {activeTab === "sessions" && data && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {/* Recent Charging Sessions */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h3 className="text-sm font-bold text-slate-900 mb-3">
-                รายการชาร์จล่าสุด ({data.recentSessions.length})
-              </h3>
-              <div className="space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
+            <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+              <header className="border-b border-border/70 px-4 py-3">
+                <h3 className="text-sm font-semibold text-foreground">
+                  รายการชาร์จล่าสุด ({data.recentSessions.length})
+                </h3>
+              </header>
+              <div className="divide-y divide-border/70 max-h-[540px] overflow-y-auto">
                 {data.recentSessions.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-slate-400">
+                  <p className="py-10 text-center text-xs text-muted-foreground">
                     ยังไม่มีรายการชาร์จ
                   </p>
                 ) : (
                   data.recentSessions.map((s) => (
-                    <div
-                      key={s.id}
-                      className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-900">
+                    <div key={s.id} className="px-4 py-3 text-xs space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-foreground truncate">
                           {s.userDisplayName || s.lineUserId} · {s.carBrand}{" "}
                           {s.carModel}
                         </span>
                         {s.status === "completed" ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.2 text-[10px] font-semibold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300">
                             <CheckCircle2 className="h-3 w-3" />
                             ครบแล้ว
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.2 text-[10px] font-semibold text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
                             <Clock className="h-3 w-3" />
                             รอยอดจริง
                           </span>
                         )}
                       </div>
-                      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-slate-600">
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground tabular-nums">
                         <span>
-                          แบต {s.startPercent}%→{s.targetPercent}%
+                          {s.startPercent}%→{s.targetPercent}%
                         </span>
-                        <span>ประมาณ ฿{formatThb(s.estimatedCostThb)}</span>
-                        <span className="font-bold text-emerald-700">
-                          จ่ายจริง:{" "}
+                        <span>~฿{formatThb(s.estimatedCostThb)}</span>
+                        <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                          จริง:{" "}
                           {s.actualCostThb !== null
                             ? `฿${formatThb(s.actualCostThb)} (${formatNumber(s.actualKwh)} kWh)`
-                            : "รอระบุ"}
+                            : "-"}
                         </span>
-                        <span>ไมล์ {formatInteger(s.odometerKm)} กม.</span>
+                        <span>ไมล์ {formatInteger(s.odometerKm)}</span>
                         {s.costPerKm !== null && (
-                          <span className="font-bold text-sky-700">
+                          <span className="font-semibold text-primary">
                             {formatNumber(s.costPerKm)} ฿/กม.
                           </span>
                         )}
@@ -564,52 +588,55 @@ export function AdminDashboard() {
                   ))
                 )}
               </div>
-            </div>
+            </section>
 
             {/* LINE Message Logs */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h3 className="text-sm font-bold text-slate-900 mb-3">
-                ประวัติข้อความ LINE แจ้งเตือนถามยอดจ่ายจริง ({data.lineLogs.length})
-              </h3>
-              <div className="space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
+            <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+              <header className="border-b border-border/70 px-4 py-3">
+                <h3 className="text-sm font-semibold text-foreground">
+                  LINE Messaging Logs ({data.lineLogs.length})
+                </h3>
+              </header>
+              <div className="divide-y divide-border/70 max-h-[540px] overflow-y-auto">
                 {data.lineLogs.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-slate-400">
+                  <p className="py-10 text-center text-xs text-muted-foreground">
                     ยังไม่มี log ข้อความ LINE
                   </p>
                 ) : (
                   data.lineLogs.map((log) => (
-                    <div
-                      key={log.id}
-                      className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs"
-                    >
+                    <div key={log.id} className="px-4 py-3 text-xs space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-slate-800">
+                        <span className="font-semibold text-foreground">
                           {log.direction === "outbound" ? "↗ ส่งถึง" : "↙ รับจาก"}{" "}
                           {log.userDisplayName || log.lineUserId}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          className={`rounded-full border px-2 py-0.2 font-mono text-[10px] font-medium ${
                             log.status === "sent"
-                              ? "bg-emerald-100 text-emerald-800"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300"
                               : log.status === "simulated"
-                                ? "bg-amber-100 text-amber-800"
+                                ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300"
                                 : log.status === "received"
-                                  ? "bg-sky-100 text-sky-800"
-                                  : "bg-rose-100 text-rose-800"
+                                  ? "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300"
+                                  : "border-red-200 bg-red-50 text-red-700 dark:border-red-400/30 dark:bg-red-500/10 dark:text-red-300"
                           }`}
                         >
                           {log.mode} · {log.status}
                         </span>
                       </div>
-                      <p className="mt-1 text-slate-600">{log.payloadSummary}</p>
+                      <p className="text-muted-foreground">
+                        {log.payloadSummary}
+                      </p>
                       {log.errorMessage && (
-                        <p className="mt-1 text-rose-600">{log.errorMessage}</p>
+                        <p className="font-mono text-[11px] text-red-600 dark:text-red-400">
+                          {log.errorMessage}
+                        </p>
                       )}
                     </div>
                   ))
                 )}
               </div>
-            </div>
+            </section>
           </div>
         )}
       </main>

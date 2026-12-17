@@ -46,94 +46,98 @@ export function HistoryView({
       {/* Header */}
       <div className="flex items-center justify-between px-1">
         <div>
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-sm font-semibold text-foreground">
             ประวัติการชาร์จ & สถิติรถ
           </h2>
           {activeVehicle && (
-            <p className="text-xs text-slate-500">
-              {activeVehicle.brand} {activeVehicle.model} (
-              {activeVehicle.effectiveBatteryKwh} kWh)
+            <p className="text-xs text-muted-foreground">
+              {activeVehicle.brand} {activeVehicle.model} ·{" "}
+              <span className="font-mono">{activeVehicle.effectiveBatteryKwh} kWh</span>
             </p>
           )}
         </div>
-        <span className="rounded-full bg-slate-200/80 px-2.5 py-1 text-xs font-semibold text-slate-700">
-          {sessions.length} ครั้ง
+        <span className="rounded-full border border-border bg-card px-2.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
+          {sessions.length} รอบ
         </span>
       </div>
 
-      {/* KPI Summary Grid */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 p-3.5 text-white shadow-sm">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-100">
+      {/* KPI Summary Grid — OCPP-Plankton minimal stat cards */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5 shadow-xs dark:border-emerald-400/30 dark:bg-emerald-950/20">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
             <Gauge className="h-3.5 w-3.5" />
-            ค่าไฟเฉลี่ยต่อกม.
+            ค่าไฟเฉลี่ย
           </div>
-          <p className="mt-1.5 text-2xl font-extrabold tracking-tight">
+          <p className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-foreground tabular-nums">
             {stats.avgCostPerKm !== null ? (
               <>
-                {formatNumber(stats.avgCostPerKm)}{" "}
-                <span className="text-xs font-medium text-emerald-100">
+                {formatNumber(stats.avgCostPerKm)}
+                <span className="ml-1 text-xs font-medium text-muted-foreground">
                   ฿/กม.
                 </span>
               </>
             ) : (
-              <span className="text-sm font-medium text-emerald-100">
-                รอชาร์จ 2 รอบขึ้นไป
+              <span className="text-xs font-medium text-muted-foreground">
+                รอชาร์จ 2 รอบ
               </span>
             )}
           </p>
           {stats.avgKmPerKwh !== null && (
-            <p className="mt-0.5 text-[11px] text-emerald-100/90">
-              เฉลี่ย {formatNumber(stats.avgKmPerKwh)} กม./kWh
+            <p className="mt-0.5 font-mono text-[11px] text-emerald-700 dark:text-emerald-300 tabular-nums">
+              {formatNumber(stats.avgKmPerKwh)} กม./kWh
             </p>
           )}
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-            <Coins className="h-3.5 w-3.5 text-amber-500" />
-            ยอดจ่ายจริงสะสม
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-xs">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            <Coins className="h-3.5 w-3.5 text-primary" />
+            ยอดจ่ายจริงรวม
           </div>
-          <p className="mt-1.5 text-2xl font-extrabold text-slate-900">
+          <p className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-foreground tabular-nums">
             ฿{formatThb(stats.totalActualCostThb)}
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-400">
-            บันทึกครบ {stats.completedSessions} / {stats.totalSessions} ครั้ง
+          <p className="mt-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+            ครบ {stats.completedSessions}/{stats.totalSessions} รอบ
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-            <Zap className="h-3.5 w-3.5 text-emerald-600" />
-            พลังงานที่ใช้จริงรวม
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-xs">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            <Zap className="h-3.5 w-3.5 text-emerald-500" />
+            ไฟที่ใช้จริง
           </div>
-          <p className="mt-1 text-xl font-extrabold text-slate-900">
-            {formatNumber(stats.totalActualKwh)}{" "}
-            <span className="text-xs font-semibold text-slate-500">kWh</span>
+          <p className="mt-1 font-mono text-xl font-bold text-foreground tabular-nums">
+            {formatNumber(stats.totalActualKwh)}
+            <span className="ml-1 text-xs font-medium text-muted-foreground">
+              kWh
+            </span>
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-            <Route className="h-3.5 w-3.5 text-sky-600" />
-            ระยะทางที่เก็บสถิติ
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-xs">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            <Route className="h-3.5 w-3.5 text-primary" />
+            ระยะทางสะสม
           </div>
-          <p className="mt-1 text-xl font-extrabold text-slate-900">
-            {formatInteger(stats.totalDistanceKm)}{" "}
-            <span className="text-xs font-semibold text-slate-500">กม.</span>
+          <p className="mt-1 font-mono text-xl font-bold text-foreground tabular-nums">
+            {formatInteger(stats.totalDistanceKm)}
+            <span className="ml-1 text-xs font-medium text-muted-foreground">
+              กม.
+            </span>
           </p>
         </div>
       </div>
 
       {/* Session List */}
       {sessions.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center">
-          <BatteryCharging className="mx-auto h-10 w-10 text-slate-300" />
-          <p className="mt-3 text-sm font-bold text-slate-700">
+        <div className="rounded-2xl border border-dashed border-input bg-card p-8 text-center">
+          <BatteryCharging className="mx-auto h-9 w-9 text-muted-foreground/40" />
+          <p className="mt-2.5 text-sm font-semibold text-foreground">
             ยังไม่มีประวัติการชาร์จ
           </p>
-          <p className="mt-1 text-xs text-slate-500">
-            ไปที่แท็บ &quot;คำนวณชาร์จ&quot; เพื่อคำนวณค่าไฟและบันทึกเลขไมล์รอบแรกได้เลย
+          <p className="mt-1 text-xs text-muted-foreground">
+            ไปที่แท็บ &quot;คำนวณชาร์จ&quot; เพื่อบันทึกการชาร์จและเลขไมล์รอบแรกได้เลย
           </p>
         </div>
       ) : (
@@ -141,135 +145,145 @@ export function HistoryView({
           {sessions.map((s) => {
             const isPending = s.status === "pending_actual";
             return (
-              <div
+              <section
                 key={s.id}
-                className={`rounded-2xl border bg-white p-4 shadow-xs transition ${
+                className={`overflow-hidden rounded-2xl border bg-card shadow-xs transition ${
                   isPending
-                    ? "border-amber-300 ring-1 ring-amber-200/70"
-                    : "border-slate-200"
+                    ? "border-amber-300 dark:border-amber-400/40"
+                    : "border-border"
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                      <Calendar className="h-3.5 w-3.5" />
-                      {formatThaiDateTime(s.createdAt)}
+                <header className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-2.5">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <Calendar className="h-3 w-3 shrink-0" />
+                      <span>{formatThaiDateTime(s.createdAt)}</span>
                     </div>
                     {s.stationName && (
-                      <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-slate-700">
-                        <MapPin className="h-3.5 w-3.5 text-emerald-600" />
+                      <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-foreground">
+                        <MapPin className="h-3 w-3 shrink-0 text-primary" />
                         {s.stationName}
                       </p>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5">
+
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {isPending ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
                         <Clock className="h-3 w-3" />
-                        รอใส่ยอดจริง
+                        รอยอดจริง
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300">
                         <CheckCircle2 className="h-3 w-3" />
-                        บันทึกครบ
+                        ครบแล้ว
                       </span>
                     )}
                     <button
                       type="button"
                       title="ลบรายการนี้"
                       onClick={() => {
-                        if (window.confirm("ต้องการลบประวัติการชาร์จรายการนี้ใช่หรือไม่?")) {
+                        if (
+                          window.confirm(
+                            "ต้องการลบประวัติการชาร์จรายการนี้ใช่หรือไม่?"
+                          )
+                        ) {
                           onDeleteSession(s.id);
                         }
                       }}
-                      className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      className="rounded-md p-1 text-muted-foreground transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                </div>
+                </header>
 
-                {/* Battery & Odometer row */}
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-bold text-slate-800">
-                    🔋 {s.startPercent}% → {s.targetPercent}%
-                  </span>
-                  <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
-                    {s.pricePerKwh} ฿/kWh
-                  </span>
-                  <span className="rounded-lg bg-sky-50 px-2.5 py-1 font-semibold text-sky-800">
-                    ไมล์ {formatInteger(s.odometerKm)} กม.
-                    {s.distanceSincePrevKm !== null && (
-                      <span className="ml-1 text-sky-600">
-                        (+{formatInteger(s.distanceSincePrevKm)})
-                      </span>
-                    )}
-                  </span>
-                </div>
-
-                {/* Cost comparison grid */}
-                <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-center">
-                  <div>
-                    <p className="text-[10px] text-slate-500">ประมาณการ</p>
-                    <p className="text-xs font-bold text-slate-700">
-                      ฿{formatThb(s.estimatedCostThb)}
-                    </p>
-                    <p className="text-[10px] text-slate-400">
-                      {formatNumber(s.estimatedKwh)} kWh
-                    </p>
+                <div className="p-4 space-y-3">
+                  {/* Battery & Odometer Pills */}
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2.5 py-0.5 font-semibold text-foreground tabular-nums">
+                      <BatteryCharging className="h-3 w-3 text-emerald-500" />
+                      {s.startPercent}% → {s.targetPercent}%
+                    </span>
+                    <span className="rounded-full border border-border bg-secondary px-2.5 py-0.5 text-muted-foreground tabular-nums">
+                      {s.pricePerKwh} ฿/kWh
+                    </span>
+                    <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 font-medium text-blue-700 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300 tabular-nums">
+                      ไมล์ {formatInteger(s.odometerKm)}
+                      {s.distanceSincePrevKm !== null
+                        ? ` (+${formatInteger(s.distanceSincePrevKm)} กม.)`
+                        : ""}
+                    </span>
                   </div>
-                  <div className="border-x border-slate-200/80">
-                    <p className="text-[10px] text-slate-500">จ่ายจริง</p>
-                    {s.actualCostThb !== null ? (
-                      <>
-                        <p className="text-xs font-extrabold text-emerald-700">
-                          ฿{formatThb(s.actualCostThb)}
-                        </p>
-                        <p className="text-[10px] text-emerald-600 font-medium">
-                          {formatNumber(s.actualKwh)} kWh
-                        </p>
-                      </>
-                    ) : (
-                      <p className="text-xs font-bold text-amber-600">
-                        ยังไม่ระบุ
+
+                  {/* Cost comparison grid */}
+                  <div className="grid grid-cols-3 gap-2 rounded-xl border border-border/80 bg-secondary/50 p-2.5 text-center">
+                    <div>
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        ประมาณการ
                       </p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="text-[10px] text-slate-500">เฉลี่ย ฿/กม.</p>
-                    {s.costPerKm !== null ? (
-                      <>
-                        <p className="text-xs font-extrabold text-sky-700">
-                          {formatNumber(s.costPerKm)} ฿
-                        </p>
-                        {s.kmPerKwh !== null && (
-                          <p className="text-[10px] text-slate-400">
-                            {formatNumber(s.kmPerKwh)} กม./kWh
+                      <p className="mt-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
+                        ฿{formatThb(s.estimatedCostThb)}
+                      </p>
+                      <p className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                        {formatNumber(s.estimatedKwh)} kWh
+                      </p>
+                    </div>
+                    <div className="border-x border-border/80">
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        จ่ายจริง
+                      </p>
+                      {s.actualCostThb !== null ? (
+                        <>
+                          <p className="mt-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                            ฿{formatThb(s.actualCostThb)}
                           </p>
-                        )}
-                      </>
-                    ) : (
-                      <p className="text-[11px] font-medium text-slate-400">
-                        {s.distanceSincePrevKm === null ? "รอบแรก" : "-"}
+                          <p className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400 tabular-nums">
+                            {formatNumber(s.actualKwh)} kWh
+                          </p>
+                        </>
+                      ) : (
+                        <p className="mt-1 text-xs font-semibold text-amber-600 dark:text-amber-300">
+                          รอระบุ
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        เฉลี่ย ฿/กม.
                       </p>
-                    )}
+                      {s.costPerKm !== null ? (
+                        <>
+                          <p className="mt-0.5 font-mono text-xs font-bold text-primary tabular-nums">
+                            {formatNumber(s.costPerKm)} ฿
+                          </p>
+                          {s.kmPerKwh !== null && (
+                            <p className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                              {formatNumber(s.kmPerKwh)} กม./kWh
+                            </p>
+                          )}
+                        </>
+                      ) : (
+                        <p className="mt-1 text-[11px] text-muted-foreground">
+                          {s.distanceSincePrevKm === null ? "รอบแรก" : "-"}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                {s.note && (
-                  <p className="mt-2 text-xs text-slate-500 italic">
-                    หมายเหตุ: {s.note}
-                  </p>
-                )}
+                  {s.note && (
+                    <p className="text-xs text-muted-foreground">
+                      หมายเหตุ: {s.note}
+                    </p>
+                  )}
 
-                <div className="mt-3">
                   <button
                     type="button"
                     onClick={() => onOpenActualModal(s)}
-                    className={`w-full rounded-xl py-2 text-xs font-bold transition ${
+                    className={`h-9 w-full rounded-full text-xs font-semibold transition active:scale-[0.99] ${
                       isPending
-                        ? "bg-[#00B900] text-white shadow-sm hover:bg-[#00a000]"
-                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                        ? "bg-primary text-primary-foreground hover:opacity-95"
+                        : "border border-border bg-card text-foreground hover:bg-secondary"
                     }`}
                   >
                     {isPending
@@ -277,7 +291,7 @@ export function HistoryView({
                       : "แก้ไขราคาที่จ่ายจริง"}
                   </button>
                 </div>
-              </div>
+              </section>
             );
           })}
         </div>

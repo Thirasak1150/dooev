@@ -8,7 +8,6 @@ import {
   Gauge,
   Plus,
   Search,
-  Sparkles,
   X,
 } from "lucide-react";
 import type { CarModel, UserVehicle } from "@/lib/types";
@@ -90,32 +89,34 @@ export function CarSelector({
   return (
     <div className="space-y-5">
       {isOnboarding && (
-        <div className="rounded-3xl bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 p-5 text-white shadow-lg shadow-emerald-600/20">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">
-            <Sparkles className="h-3.5 w-3.5" />
-            เริ่มต้นใช้งานง่ายๆ ใน 1 ขั้นตอน
-          </div>
-          <h1 className="mt-3 text-xl font-bold leading-snug">
-            เลือกรุ่นรถ EV ของคุณก่อนเลย
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            Step 1 of 1
+          </span>
+          <h1 className="mt-2.5 text-lg font-semibold tracking-tight text-foreground">
+            เลือกรุ่นรถ EV ของคุณ
           </h1>
-          <p className="mt-1 text-sm text-emerald-50/90">
-            ระบบจะดึงขนาดแบตเตอรี่ (kWh) อัตโนมัติ เพื่อคำนวณค่าชาร์จล่วงหน้าและเก็บประวัติเลขไมล์ให้รถของคุณ
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            ระบบจะดึงขนาดแบตเตอรี่ (kWh) ให้อัตโนมัติ เพื่อคำนวณค่าชาร์จล่วงหน้าและเก็บประวัติเลขไมล์บาท/กม. ของรถคันนี้
           </p>
-        </div>
+        </section>
       )}
 
       {/* Existing user vehicles */}
       {userVehicles.length > 0 && (
-        <section className="space-y-2.5">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-              <Car className="h-4 w-4 text-emerald-600" />
+        <section className="rounded-2xl border border-border bg-card shadow-xs overflow-hidden">
+          <header className="flex items-center justify-between border-b border-border/70 px-4 py-2.5">
+            <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <Car className="h-3.5 w-3.5" />
               รถในบัญชีของคุณ ({userVehicles.length})
             </h2>
-            <span className="text-xs text-slate-500">แตะเพื่อสลับคัน</span>
-          </div>
+            <span className="text-[11px] text-muted-foreground">
+              แตะเพื่อสลับคัน
+            </span>
+          </header>
 
-          <div className="space-y-2.5">
+          <div className="divide-y divide-border/70">
             {userVehicles.map((v) => {
               const isActive = activeVehicle?.id === v.id;
               return (
@@ -124,13 +125,13 @@ export function CarSelector({
                   type="button"
                   disabled={switchingId === v.id}
                   onClick={() => handleSwitch(v.id)}
-                  className={`w-full flex items-center gap-3 rounded-2xl border p-3 text-left transition-all ${
+                  className={`w-full flex items-center gap-3 px-4 py-3 text-left transition ${
                     isActive
-                      ? "border-emerald-500 bg-emerald-50/70 shadow-sm ring-1 ring-emerald-500/30"
-                      : "border-slate-200 bg-white hover:border-emerald-300"
+                      ? "bg-emerald-50/50 dark:bg-emerald-400/5"
+                      : "hover:bg-secondary/60"
                   }`}
                 >
-                  <div className="h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                  <div className="h-12 w-18 shrink-0 overflow-hidden rounded-lg border border-border bg-secondary">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={v.imageUrl || "/cars/ev-suv-emerald.svg"}
@@ -140,32 +141,32 @@ export function CarSelector({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                      <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">
                         {v.brand}
                       </span>
                       {v.licensePlate && (
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                        <span className="rounded border border-border bg-secondary px-1.5 py-0.2 font-mono text-[10px] text-muted-foreground">
                           {v.licensePlate}
                         </span>
                       )}
                     </div>
-                    <p className="truncate text-sm font-bold text-slate-900">
+                    <p className="truncate text-sm font-semibold text-foreground">
                       {v.nickname ? `${v.nickname} · ` : ""}
                       {v.model}
                     </p>
-                    <p className="mt-0.5 text-xs text-slate-500 flex items-center gap-1">
-                      <BatteryCharging className="h-3.5 w-3.5 text-emerald-600" />
-                      แบตเตอรี่ {v.effectiveBatteryKwh} kWh
+                    <p className="mt-0.5 flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
+                      <BatteryCharging className="h-3 w-3 text-emerald-500" />
+                      {v.effectiveBatteryKwh} kWh
                     </p>
                   </div>
                   <div
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition ${
                       isActive
-                        ? "bg-emerald-600 text-white"
-                        : "border border-slate-300 text-transparent"
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-input text-transparent"
                     }`}
                   >
-                    <Check className="h-4 w-4" />
+                    <Check className="h-3.5 w-3.5" />
                   </div>
                 </button>
               );
@@ -177,38 +178,38 @@ export function CarSelector({
       {/* Catalog to add new vehicle */}
       <section className="space-y-3">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-            <Plus className="h-4 w-4 text-emerald-600" />
-            {userVehicles.length > 0 ? "เพิ่มรถ EV คันใหม่" : "เลือกรุ่นรถ EV"}
+          <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <Plus className="h-3.5 w-3.5" />
+            {userVehicles.length > 0 ? "เพิ่มรถ EV คันใหม่" : "คลังรุ่นรถ EV"}
           </h2>
-          <span className="text-xs text-slate-500">
+          <span className="font-mono text-[11px] text-muted-foreground">
             {filteredCars.length} รุ่น
           </span>
         </div>
 
         {/* Search input */}
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="ค้นหายี่ห้อ หรือ รุ่นรถ เช่น BYD, Atto 3, Model Y..."
-            className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            placeholder="ค้นหายี่ห้อ รุ่น หรือขนาดแบต เช่น BYD, Tesla, 60..."
+            className="h-9 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </div>
 
-        {/* Brand Filter Pills */}
-        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        {/* Brand Filter Pills — OCPP-Plankton PresetPills style */}
+        <div className="flex gap-1.5 overflow-x-auto pb-1">
           {brands.map((brand) => (
             <button
               key={brand}
               type="button"
               onClick={() => setSelectedBrand(brand)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+              className={`h-7 shrink-0 rounded-full border px-3 text-xs font-semibold transition active:scale-95 ${
                 selectedBrand === brand
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "bg-white text-slate-600 border border-slate-200 hover:border-slate-300"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300"
+                  : "border-border bg-card text-muted-foreground hover:border-input hover:text-foreground"
               }`}
             >
               {brand === "ALL" ? "ทุกยี่ห้อ" : brand}
@@ -218,12 +219,12 @@ export function CarSelector({
 
         {/* Car Model Grid */}
         {filteredCars.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-            <p className="text-sm font-medium text-slate-600">
+          <div className="rounded-2xl border border-dashed border-input bg-card p-8 text-center">
+            <p className="text-sm font-medium text-foreground">
               ไม่พบรุ่นรถที่ค้นหา
             </p>
-            <p className="mt-1 text-xs text-slate-400">
-              แอดมินสามารถเพิ่มรุ่นรถใหม่ได้จากหน้าหลังบ้าน (/admin)
+            <p className="mt-1 text-xs text-muted-foreground">
+              แอดมินสามารถเพิ่มรุ่นรถใหม่ได้จากหน้า /admin
             </p>
           </div>
         ) : (
@@ -233,30 +234,30 @@ export function CarSelector({
                 key={car.id}
                 type="button"
                 onClick={() => setPickedCar(car)}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-xs transition-all hover:border-emerald-500 hover:shadow-md active:scale-[0.99]"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-left shadow-xs transition hover:border-primary/60 hover:shadow-sm active:scale-[0.99]"
               >
-                <div className="relative h-28 w-full overflow-hidden bg-slate-100">
+                <div className="relative h-26 w-full overflow-hidden border-b border-border/60 bg-secondary">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={car.imageUrl || "/cars/ev-suv-emerald.svg"}
                     alt={`${car.brand} ${car.model}`}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
-                  <span className="absolute right-2 top-2 rounded-full bg-slate-900/80 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur">
+                  <span className="absolute right-2 top-2 rounded-full border border-white/20 bg-slate-950/75 px-2 py-0.5 font-mono text-[10px] font-semibold text-white backdrop-blur">
                     {car.batteryKwh} kWh
                   </span>
                 </div>
                 <div className="flex flex-1 flex-col p-3">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">
                     {car.brand}
                   </span>
-                  <h3 className="mt-0.5 line-clamp-2 text-xs font-bold text-slate-900 leading-snug">
+                  <h3 className="mt-0.5 line-clamp-2 text-xs font-semibold leading-snug text-foreground">
                     {car.model}
                   </h3>
                   {car.rangeKm && (
-                    <div className="mt-auto pt-2 flex items-center gap-1 text-[11px] text-slate-500">
-                      <Gauge className="h-3 w-3 text-slate-400" />
-                      วิ่งได้ ~{car.rangeKm} กม.
+                    <div className="mt-auto pt-2 flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
+                      <Gauge className="h-3 w-3" />
+                      ~{car.rangeKm} km
                     </div>
                   )}
                 </div>
@@ -268,80 +269,85 @@ export function CarSelector({
 
       {/* Confirmation Sheet Modal */}
       {pickedCar && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-3 sm:items-center backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center backdrop-blur-xs">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+            <header className="flex items-center justify-between border-b border-border/70 px-5 py-3.5">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">
                   {pickedCar.brand}
                 </span>
-                <h3 className="text-lg font-bold text-slate-900">
+                <h3 className="text-base font-semibold text-foreground">
                   {pickedCar.model}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPickedCar(null)}
-                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-border text-muted-foreground hover:text-foreground"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
-            </div>
+            </header>
 
-            <div className="mt-3 flex items-center gap-3 rounded-2xl bg-slate-50 p-3 border border-slate-100">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={pickedCar.imageUrl || "/cars/ev-suv-emerald.svg"}
-                alt={pickedCar.model}
-                className="h-16 w-24 rounded-xl object-cover bg-white"
-              />
-              <div>
-                <p className="text-xs text-slate-500">ความจุแบตเตอรี่</p>
-                <p className="text-lg font-extrabold text-emerald-700">
-                  {pickedCar.batteryKwh} kWh
-                </p>
-                {pickedCar.rangeKm && (
-                  <p className="text-xs text-slate-500">
-                    ระยะทางมาตรฐาน ~{pickedCar.rangeKm} กม.
+            <div className="p-5">
+              <div className="flex items-center gap-3.5 rounded-xl border border-border bg-secondary/60 p-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={pickedCar.imageUrl || "/cars/ev-suv-emerald.svg"}
+                  alt={pickedCar.model}
+                  className="h-16 w-24 rounded-lg border border-border bg-card object-cover"
+                />
+                <div>
+                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                    ความจุแบตเตอรี่
                   </p>
-                )}
+                  <p className="font-mono text-lg font-bold text-emerald-700 dark:text-emerald-300">
+                    {pickedCar.batteryKwh} kWh
+                  </p>
+                  {pickedCar.rangeKm && (
+                    <p className="font-mono text-[11px] text-muted-foreground">
+                      ระยะทางมาตรฐาน ~{pickedCar.rangeKm} กม.
+                    </p>
+                  )}
+                </div>
               </div>
+
+              <form onSubmit={handleConfirmAdd} className="mt-4 space-y-3">
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    ชื่อเล่นรถ (ไม่บังคับ)
+                  </span>
+                  <input
+                    type="text"
+                    value={nickname}
+                    onChange={(e) => setNickname(e.target.value)}
+                    placeholder="เช่น น้องขาว, คันหลัก"
+                    className="h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    ทะเบียนรถ (ไม่บังคับ)
+                  </span>
+                  <input
+                    type="text"
+                    value={licensePlate}
+                    onChange={(e) => setLicensePlate(e.target.value)}
+                    placeholder="เช่น กข 1234 กทม."
+                    className="h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="mt-2 h-10 w-full rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-95 disabled:opacity-50"
+                >
+                  {saving ? "กำลังบันทึก..." : "ยืนยันเลือกรถคันนี้"}
+                </button>
+              </form>
             </div>
-
-            <form onSubmit={handleConfirmAdd} className="mt-4 space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  ชื่อเล่นรถ (ไม่บังคับ)
-                </label>
-                <input
-                  type="text"
-                  value={nickname}
-                  onChange={(e) => setNickname(e.target.value)}
-                  placeholder="เช่น น้องขาว, คันหลัก"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  ทะเบียนรถ (ไม่บังคับ)
-                </label>
-                <input
-                  type="text"
-                  value={licensePlate}
-                  onChange={(e) => setLicensePlate(e.target.value)}
-                  placeholder="เช่น กข 1234 กทม."
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={saving}
-                className="mt-2 w-full rounded-2xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-700 disabled:opacity-60"
-              >
-                {saving ? "กำลังบันทึก..." : "ยืนยันเลือกรถคันนี้"}
-              </button>
-            </form>
           </div>
         </div>
       )}

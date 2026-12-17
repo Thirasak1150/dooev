@@ -1,20 +1,108 @@
 @import "tailwindcss";
 
+/* Class-based dark mode matching OCPP-Plankton */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0071e3;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #ecfdf5;
+  --accent-foreground: #047857;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #0071e3;
+  --radius: 0.625rem;
+}
+
+.dark {
+  --background: #0b0b0f;
+  --foreground: #e8e8ee;
+  --card: #15151a;
+  --card-foreground: #ececf1;
+  --popover: #15151a;
+  --popover-foreground: #ececf1;
+  --primary: #2997ff;
+  --primary-foreground: #ffffff;
+  --secondary: #1d1d24;
+  --secondary-foreground: #d6d6de;
+  --muted: #1d1d24;
+  --muted-foreground: #a8a8b3;
+  --accent: #0d2b22;
+  --accent-foreground: #6ee7b7;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #26262e;
+  --input: #32323c;
+  --ring: #2997ff;
+}
+
 @theme inline {
-  --font-sans: var(--font-thai), var(--font-latin), system-ui, -apple-system, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-thai), -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", var(--font-latin), system-ui, sans-serif;
+  --font-mono: var(--font-mono-code), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 body {
-  font-family: var(--font-thai), var(--font-latin), system-ui, -apple-system, sans-serif;
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-thai), -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-latin), system-ui, sans-serif;
 }
 
-/* Custom range slider for EV battery percentage */
+/* Remove spinner arrows on number inputs (OCPP-Plankton style) */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Apple-clean range slider */
 input[type="range"].ev-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 8px;
+  height: 6px;
   border-radius: 9999px;
   outline: none;
 }
@@ -22,14 +110,20 @@ input[type="range"].ev-slider {
 input[type="range"].ev-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 3px solid #059669;
-  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.3);
+  border: 2px solid #0071e3;
+  box-shadow: 0 2px 6px rgba(0, 113, 227, 0.28);
   cursor: pointer;
   transition: transform 0.12s ease;
+}
+
+.dark input[type="range"].ev-slider::-webkit-slider-thumb {
+  background: #15151a;
+  border-color: #2997ff;
+  box-shadow: 0 2px 8px rgba(41, 151, 255, 0.35);
 }
 
 input[type="range"].ev-slider::-webkit-slider-thumb:active {
@@ -37,11 +131,119 @@ input[type="range"].ev-slider::-webkit-slider-thumb:active {
 }
 
 input[type="range"].ev-slider::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 3px solid #059669;
-  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.3);
+  border: 2px solid #0071e3;
+  box-shadow: 0 2px 6px rgba(0, 113, 227, 0.28);
   cursor: pointer;
+}
+
+/* Signature OCPP-Plankton animations */
+@keyframes drive-in {
+  0% {
+    transform: translateX(48px);
+    opacity: 0;
+  }
+  70% {
+    transform: translateX(-3px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.car-drive-in {
+  animation: drive-in 0.65s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes charge-glow {
+  0%,
+  100% {
+    border-color: rgba(34, 197, 94, 0.35);
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+  }
+  50% {
+    border-color: rgba(34, 197, 94, 0.85);
+    box-shadow:
+      0 0 16px 1px rgba(34, 197, 94, 0.28),
+      inset 0 0 18px 0 rgba(34, 197, 94, 0.08);
+  }
+}
+
+.charging-slot {
+  animation: charge-glow 2s ease-in-out infinite;
+}
+
+@keyframes stripes-move {
+  to {
+    background-position-x: 28.28px;
+  }
+}
+
+.charging-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(34, 197, 94, 0.16) 0 10px,
+    transparent 10px 20px
+  );
+  animation: stripes-move 1.1s linear infinite;
+}
+
+@keyframes bolt-travel {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    left: calc(100% - 24px);
+    opacity: 0;
+  }
+}
+
+.energy-bolt {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 24px;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent 0%, rgba(34, 197, 94, 0.65) 40%, #bbf7d0 100%);
+  box-shadow:
+    0 0 8px 2px rgba(74, 222, 128, 0.85),
+    0 0 18px 4px rgba(34, 197, 94, 0.35);
+  animation: bolt-travel 1.4s linear infinite;
+}
+
+@keyframes shine-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+.shine-overlay {
+  animation: shine-sweep 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .charging-slot,
+  .charging-stripes,
+  .energy-bolt,
+  .car-drive-in,
+  .shine-overlay {
+    animation: none !important;
+  }
 }

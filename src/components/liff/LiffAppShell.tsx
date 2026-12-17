@@ -7,10 +7,10 @@ import {
   BatteryCharging,
   Car,
   History,
-  Loader2,
   ShieldCheck,
   Zap,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { initLiffIdentity, type LiffIdentity } from "@/lib/liff-client";
 import type {
   CarModel,
@@ -102,7 +102,6 @@ export function LiffAppShell() {
           setActiveTab("cars");
         }
 
-        // Check deep link from LINE Flex Message: ?action=actual&sessionId=...
         const deepSessionId = searchParams.get("sessionId");
         if (deepSessionId) {
           const found = loadedSessions.find((s) => s.id === deepSessionId);
@@ -157,7 +156,7 @@ export function LiffAppShell() {
     setSessions(data.sessions || []);
     setStats(data.stats || EMPTY_STATS);
     setActiveTab("calculate");
-    showToast("เลือกรุ่นรถ EV เรียบร้อยแล้ว!");
+    showToast("เลือกรุ่นรถ EV เรียบร้อยแล้ว");
   }
 
   async function handleSwitchVehicle(vehicleId: string) {
@@ -209,7 +208,7 @@ export function LiffAppShell() {
         mode: data.lineNotification?.mode || "simulated",
       });
     }
-    showToast("บันทึกแผนการชาร์จและส่งข้อความ LINE แล้ว!");
+    showToast("บันทึกแผนการชาร์จและส่งข้อความ LINE แล้ว");
   }
 
   async function handleRecordActualCost(
@@ -237,7 +236,7 @@ export function LiffAppShell() {
     if (followupBanner?.session.id === sessionId) {
       setFollowupBanner(null);
     }
-    showToast("บันทึกยอดจ่ายจริงและคำนวณ บาท/กม. เรียบร้อย!");
+    showToast("บันทึกยอดจ่ายจริงและคำนวณ บาท/กม. เรียบร้อย");
   }
 
   async function handleDeleteSession(sessionId: string) {
@@ -258,59 +257,106 @@ export function LiffAppShell() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/30">
-          <Zap className="h-7 w-7" />
-        </div>
-        <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-700">
-          <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
+        <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-border border-t-primary" />
+        <p className="mt-3 text-xs font-medium text-muted-foreground">
           กำลังเชื่อมต่อ LINE LIFF...
-        </div>
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24">
-      {/* Sticky Top Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
-              <Zap className="h-5 w-5" />
+    <div className="min-h-screen bg-background pb-24">
+      {/* Frosted glass navbar — Apple / OCPP-Plankton style */}
+      <header className="sticky top-0 z-30 border-b border-black/[.08] bg-[rgba(251,251,253,.82)] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-[rgba(15,15,19,.82)]">
+        <div className="mx-auto flex h-12 max-w-md items-center justify-between px-4">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-emerald-400 dark:bg-primary dark:text-white">
+              <Zap className="h-3.5 w-3.5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h1 className="text-sm font-extrabold tracking-tight text-slate-900">
-                  EV Charge LIFF
-                </h1>
-                {identity?.isDemo && (
-                  <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
-                    DEMO
-                  </span>
-                )}
+                <span className="truncate text-sm font-semibold tracking-tight text-foreground">
+                  EV Charge
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.2 text-[10px] font-medium ${
+                    identity?.isDemo
+                      ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300"
+                      : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300"
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      identity?.isDemo ? "bg-amber-500" : "bg-emerald-500"
+                    }`}
+                  />
+                  {identity?.isDemo ? "Demo" : "LIFF"}
+                </span>
               </div>
-              <p className="text-[11px] text-slate-500 truncate max-w-[180px]">
-                {identity?.displayName || "ผู้ใช้ EV"}
-              </p>
             </div>
           </div>
 
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100"
-          >
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-            หลังบ้าน
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link
+              href="/admin"
+              className="inline-flex h-[30px] items-center gap-1 rounded-full border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition hover:border-input hover:text-foreground"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Admin</span>
+            </Link>
+          </div>
         </div>
       </header>
 
       {/* Main Mobile Container */}
       <main className="mx-auto max-w-md space-y-4 px-4 pt-4">
+        {/* Compact Segmented Top Switcher (visible on desktop/tablet or as clean context bar) */}
+        {activeVehicle && (
+          <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1 shadow-xs">
+            {(
+              [
+                ["calculate", "คำนวณชาร์จ", BatteryCharging],
+                ["history", "ประวัติชาร์จ", History],
+                ["cars", "รถของฉัน", Car],
+              ] as const
+            ).map(([key, label, Icon]) => {
+              const isActive = activeTab === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setActiveTab(key)}
+                  className={`relative flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition ${
+                    isActive
+                      ? "bg-slate-900 text-white shadow-xs dark:bg-primary dark:text-white"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{label}</span>
+                  {key === "history" && stats.pendingSessions > 0 && (
+                    <span
+                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px] font-semibold ${
+                        isActive
+                          ? "bg-amber-400 text-slate-950"
+                          : "bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                      }`}
+                    >
+                      {stats.pendingSessions}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Toast feedback */}
         {toastMessage && (
-          <div className="rounded-2xl bg-slate-900 px-4 py-2.5 text-center text-xs font-semibold text-white shadow-lg">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-center text-xs font-medium text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300">
             {toastMessage}
           </div>
         )}
@@ -342,9 +388,7 @@ export function LiffAppShell() {
           <ChargeCalculator
             activeVehicle={activeVehicle}
             stats={stats}
-            pendingSession={
-              followupBanner ? null : latestPendingSession
-            }
+            pendingSession={followupBanner ? null : latestPendingSession}
             onSwitchCarClick={() => setActiveTab("cars")}
             onOpenActualModal={(s) => setModalSession(s)}
             onCreateSession={handleCreateSession}
@@ -360,36 +404,36 @@ export function LiffAppShell() {
         )}
       </main>
 
-      {/* Bottom Tab Navigation */}
+      {/* Frosted Bottom Navigation Bar for easy one-handed LINE LIFF usage */}
       {activeVehicle && (
-        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md">
-          <div className="mx-auto grid max-w-md grid-cols-3 px-2 py-2">
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-black/[.08] bg-[rgba(251,251,253,.88)] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-[rgba(15,15,19,.88)]">
+          <div className="mx-auto grid max-w-md grid-cols-3 px-2 py-1.5">
             <button
               type="button"
               onClick={() => setActiveTab("calculate")}
-              className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold transition ${
+              className={`flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium transition ${
                 activeTab === "calculate"
-                  ? "text-emerald-600"
-                  : "text-slate-400 hover:text-slate-600"
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <BatteryCharging className="h-5 w-5" />
-              คำนวณชาร์จ
+              <BatteryCharging className="h-4.5 w-4.5" />
+              <span>คำนวณ</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab("history")}
-              className={`relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold transition ${
+              className={`relative flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium transition ${
                 activeTab === "history"
-                  ? "text-emerald-600"
-                  : "text-slate-400 hover:text-slate-600"
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <History className="h-5 w-5" />
-              ประวัติชาร์จ
+              <History className="h-4.5 w-4.5" />
+              <span>ประวัติ</span>
               {stats.pendingSessions > 0 && (
-                <span className="absolute right-6 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-extrabold text-white">
+                <span className="absolute right-8 top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-amber-500 px-1 font-mono text-[9px] font-bold text-white">
                   {stats.pendingSessions}
                 </span>
               )}
@@ -398,14 +442,14 @@ export function LiffAppShell() {
             <button
               type="button"
               onClick={() => setActiveTab("cars")}
-              className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold transition ${
+              className={`flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium transition ${
                 activeTab === "cars"
-                  ? "text-emerald-600"
-                  : "text-slate-400 hover:text-slate-600"
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Car className="h-5 w-5" />
-              รถของฉัน
+              <Car className="h-4.5 w-4.5" />
+              <span>รถของฉัน</span>
             </button>
           </div>
         </nav>

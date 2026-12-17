@@ -86,7 +86,12 @@ export function CarCatalogManager({ cars, onRefresh }: CarCatalogManagerProps) {
     e.preventDefault();
     setError(null);
 
-    if (!brand.trim() || !model.trim() || !batteryKwh || Number(batteryKwh) <= 0) {
+    if (
+      !brand.trim() ||
+      !model.trim() ||
+      !batteryKwh ||
+      Number(batteryKwh) <= 0
+    ) {
       setError("กรุณากรอกยี่ห้อ รุ่นรถ และขนาดแบตเตอรี่ (kWh) ให้ครบถ้วน");
       return;
     }
@@ -143,20 +148,20 @@ export function CarCatalogManager({ cars, onRefresh }: CarCatalogManagerProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <div className="relative flex-1 max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ค้นหายี่ห้อ รุ่นรถ หรือขนาดแบต..."
-            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            className="h-9 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </div>
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm transition hover:opacity-95"
         >
           <Plus className="h-4 w-4" />
           เพิ่มรุ่นรถ EV + อัปโหลดรูป
@@ -168,49 +173,47 @@ export function CarCatalogManager({ cars, onRefresh }: CarCatalogManagerProps) {
         {filtered.map((car) => (
           <div
             key={car.id}
-            className={`flex flex-col overflow-hidden rounded-2xl border bg-white shadow-xs transition ${
-              car.isActive
-                ? "border-slate-200"
-                : "border-slate-200 opacity-60"
+            className={`flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs transition ${
+              car.isActive ? "" : "opacity-55"
             }`}
           >
-            <div className="relative h-40 w-full bg-slate-100">
+            <div className="relative h-36 w-full border-b border-border/60 bg-secondary">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={car.imageUrl || "/cars/ev-suv-emerald.svg"}
                 alt={`${car.brand} ${car.model}`}
                 className="h-full w-full object-cover"
               />
-              <span className="absolute right-2.5 top-2.5 rounded-full bg-slate-900/80 px-2.5 py-1 text-xs font-bold text-white backdrop-blur">
+              <span className="absolute right-2.5 top-2.5 rounded-full border border-white/20 bg-slate-950/75 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white backdrop-blur">
                 {car.batteryKwh} kWh
               </span>
               {!car.isActive && (
-                <span className="absolute left-2.5 top-2.5 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                <span className="absolute left-2.5 top-2.5 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-semibold text-white">
                   ซ่อนอยู่
                 </span>
               )}
             </div>
 
             <div className="flex flex-1 flex-col p-4">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">
                 {car.brand}
               </span>
-              <h3 className="mt-0.5 text-sm font-bold text-slate-900">
+              <h3 className="mt-0.5 text-sm font-semibold text-foreground">
                 {car.model}
               </h3>
-              <div className="mt-2 flex items-center gap-3 text-xs text-slate-500">
+              <div className="mt-1.5 flex items-center gap-3 font-mono text-[11px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
-                  <BatteryCharging className="h-3.5 w-3.5 text-emerald-600" />
+                  <BatteryCharging className="h-3.5 w-3.5 text-emerald-500" />
                   {car.batteryKwh} kWh
                 </span>
-                {car.rangeKm && <span>~{car.rangeKm} กม.</span>}
+                {car.rangeKm && <span>~{car.rangeKm} km</span>}
               </div>
 
-              <div className="mt-4 flex items-center gap-2 pt-3 border-t border-slate-100">
+              <div className="mt-4 flex items-center gap-2 border-t border-border/70 pt-3">
                 <button
                   type="button"
                   onClick={() => openEditModal(car)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                  className="flex-1 inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-border bg-secondary px-3 text-xs font-medium text-foreground transition hover:border-input"
                 >
                   <Edit3 className="h-3.5 w-3.5" />
                   แก้ไข / รูปภาพ
@@ -218,10 +221,10 @@ export function CarCatalogManager({ cars, onRefresh }: CarCatalogManagerProps) {
                 <button
                   type="button"
                   onClick={() => handleDelete(car)}
-                  className="rounded-xl p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:hover:border-red-500/40 dark:hover:bg-red-500/10 dark:hover:text-red-400"
                   title="ลบ/ซ่อนรุ่นรถ"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
@@ -231,30 +234,30 @@ export function CarCatalogManager({ cars, onRefresh }: CarCatalogManagerProps) {
 
       {/* Add / Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-card shadow-2xl max-h-[92vh] overflow-y-auto">
+            <header className="flex items-center justify-between border-b border-border/70 px-5 py-4">
+              <h3 className="text-base font-semibold text-foreground">
                 {editingCar ? "แก้ไขข้อมูลรุ่นรถ EV" : "เพิ่มรุ่นรถ EV ใหม่"}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100"
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-border text-muted-foreground hover:text-foreground"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
-            </div>
+            </header>
 
-            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4 p-5">
               {/* Image Upload Dropzone */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  รูปรถ EV (อัปโหลด JPG, PNG, WEBP ไม่เกิน 5MB)
-                </label>
+                <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                  รูปรถ EV (JPG, PNG, WEBP, SVG สูงสุด 5MB)
+                </span>
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="group relative flex h-44 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 transition hover:border-emerald-500 hover:bg-emerald-50/30"
+                  className="group relative flex h-44 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-input bg-secondary/50 transition hover:border-primary"
                 >
                   {previewUrl ? (
                     <>
@@ -264,21 +267,21 @@ export function CarCatalogManager({ cars, onRefresh }: CarCatalogManagerProps) {
                         alt="Car preview"
                         className="h-full w-full object-cover"
                       />
-                      <div className="absolute inset-0 flex items-center justify-center bg-slate-900/40 opacity-0 transition group-hover:opacity-100">
-                        <span className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-slate-900">
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition group-hover:opacity-100">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-900">
                           <Upload className="h-3.5 w-3.5" />
                           เปลี่ยนรูปภาพ
                         </span>
                       </div>
                     </>
                   ) : (
-                    <div className="flex flex-col items-center text-slate-400">
-                      <ImagePlus className="h-9 w-9 text-slate-400 group-hover:text-emerald-600" />
-                      <p className="mt-2 text-xs font-semibold text-slate-600">
-                        คลิกเพื่อเลือกรูปรถจากเครื่อง
+                    <div className="flex flex-col items-center text-muted-foreground">
+                      <ImagePlus className="h-8 w-8 group-hover:text-primary" />
+                      <p className="mt-2 text-xs font-semibold text-foreground">
+                        คลิกเพื่ออัปโหลดรูปรถ
                       </p>
-                      <p className="text-[11px] text-slate-400">
-                        รองรับ PNG, JPG, WEBP สูงสุด 5MB
+                      <p className="text-[11px] text-muted-foreground">
+                        PNG, JPG, WEBP สูงสุด 5MB
                       </p>
                     </div>
                   )}
@@ -293,39 +296,39 @@ export function CarCatalogManager({ cars, onRefresh }: CarCatalogManagerProps) {
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                     ยี่ห้อ (Brand) *
-                  </label>
+                  </span>
                   <input
                     type="text"
                     required
                     value={brand}
                     onChange={(e) => setBrand(e.target.value)}
-                    placeholder="เช่น BYD, Tesla, Zeekr"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                    placeholder="BYD, Tesla, Zeekr"
+                    className="h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none focus:border-primary"
                   />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                     รุ่นย่อย (Model) *
-                  </label>
+                  </span>
                   <input
                     type="text"
                     required
                     value={model}
                     onChange={(e) => setModel(e.target.value)}
-                    placeholder="เช่น Sealion 7 Performance"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                    placeholder="Sealion 7 Performance"
+                    className="h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none focus:border-primary"
                   />
-                </div>
+                </label>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                     ขนาดแบตเตอรี่ (kWh) *
-                  </label>
+                  </span>
                   <input
                     type="number"
                     step="0.01"
@@ -333,39 +336,39 @@ export function CarCatalogManager({ cars, onRefresh }: CarCatalogManagerProps) {
                     required
                     value={batteryKwh}
                     onChange={(e) => setBatteryKwh(e.target.value)}
-                    placeholder="เช่น 60.48"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                    placeholder="60.48"
+                    className="h-9 w-full rounded-lg border border-input bg-card px-3 font-mono text-sm text-foreground outline-none focus:border-primary"
                   />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                     ระยะทางต่อชาร์จ (กม.)
-                  </label>
+                  </span>
                   <input
                     type="number"
                     min="50"
                     value={rangeKm}
                     onChange={(e) => setRangeKm(e.target.value)}
-                    placeholder="เช่น 480 (ไม่บังคับ)"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                    placeholder="480 (ไม่บังคับ)"
+                    className="h-9 w-full rounded-lg border border-input bg-card px-3 font-mono text-sm text-foreground outline-none focus:border-primary"
                   />
-                </div>
+                </label>
               </div>
 
               {editingCar && (
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <label className="flex items-center gap-2 text-xs font-medium text-foreground">
                   <input
                     type="checkbox"
                     checked={isActive}
                     onChange={(e) => setIsActive(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 accent-emerald-600"
+                    className="h-4 w-4 rounded border-input accent-primary"
                   />
                   เปิดแสดงรุ่นรถนี้ให้ลูกค้าเลือกในหน้า LIFF
                 </label>
               )}
 
               {error && (
-                <p className="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-600">
+                <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600 dark:border-red-400/30 dark:bg-red-500/10 dark:text-red-300">
                   {error}
                 </p>
               )}
@@ -374,14 +377,14 @@ export function CarCatalogManager({ cars, onRefresh }: CarCatalogManagerProps) {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                  className="h-9 rounded-full border border-border bg-card px-4 text-xs font-semibold text-muted-foreground hover:text-foreground"
                 >
                   ยกเลิก
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
+                  className="h-9 rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-95 disabled:opacity-50"
                 >
                   {saving ? "กำลังบันทึก..." : "บันทึกข้อมูลรถ"}
                 </button>
