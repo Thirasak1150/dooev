@@ -1,15 +1,11 @@
 @import "tailwindcss";
 
-/* Class-based dark mode matching OCPP-Plankton */
-@custom-variant dark (&:where(.dark, .dark *));
+/* Force light mode only (ignore OS dark mode preference) */
+@custom-variant dark (&:where(.never-dark));
 
 html {
   scroll-behavior: smooth;
   color-scheme: light;
-}
-
-html.dark {
-  color-scheme: dark;
 }
 
 :root {
@@ -33,28 +29,6 @@ html.dark {
   --input: #cbd5e1;
   --ring: #0071e3;
   --radius: 0.625rem;
-}
-
-.dark {
-  --background: #0b0b0f;
-  --foreground: #e8e8ee;
-  --card: #15151a;
-  --card-foreground: #ececf1;
-  --popover: #15151a;
-  --popover-foreground: #ececf1;
-  --primary: #2997ff;
-  --primary-foreground: #ffffff;
-  --secondary: #1d1d24;
-  --secondary-foreground: #d6d6de;
-  --muted: #1d1d24;
-  --muted-foreground: #a8a8b3;
-  --accent: #0d2b22;
-  --accent-foreground: #6ee7b7;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-  --border: #26262e;
-  --input: #32323c;
-  --ring: #2997ff;
 }
 
 @theme inline {
@@ -87,7 +61,7 @@ body {
   font-family: var(--font-thai), -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-latin), system-ui, sans-serif;
 }
 
-/* Remove spinner arrows on number inputs (OCPP-Plankton style) */
+/* Remove spinner arrows on number inputs */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
@@ -118,12 +92,6 @@ input[type="range"].ev-slider::-webkit-slider-thumb {
   box-shadow: 0 2px 6px rgba(0, 113, 227, 0.28);
   cursor: pointer;
   transition: transform 0.12s ease;
-}
-
-.dark input[type="range"].ev-slider::-webkit-slider-thumb {
-  background: #15151a;
-  border-color: #2997ff;
-  box-shadow: 0 2px 8px rgba(41, 151, 255, 0.35);
 }
 
 input[type="range"].ev-slider::-webkit-slider-thumb:active {

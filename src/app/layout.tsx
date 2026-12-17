@@ -37,22 +37,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0b0f" },
-  ],
+  themeColor: "#ffffff",
 };
-
-const THEME_INIT_SCRIPT = `
-(function() {
-  try {
-    var saved = localStorage.getItem('ev-charge-theme');
-    var dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    if (dark) document.documentElement.classList.add('dark');
-    else document.documentElement.classList.remove('dark');
-  } catch (e) {}
-})();
-`;
 
 export default function RootLayout({
   children,
@@ -62,12 +48,8 @@ export default function RootLayout({
   return (
     <html
       lang="th"
-      suppressHydrationWarning
       className={`${notoSansThai.variable} ${jakarta.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
       <body className="min-h-full bg-background text-foreground font-sans selection:bg-primary/20 selection:text-foreground">
         {children}
       </body>

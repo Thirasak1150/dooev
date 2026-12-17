@@ -232,7 +232,7 @@ export function CarSelector({
               ไม่พบรุ่นรถที่ค้นหา
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              แอดมินสามารถเพิ่มรุ่นรถใหม่ได้จากหน้า /admin
+              ลองค้นหาด้วยชื่อยี่ห้อหรือรุ่นอื่นดูนะครับ
             </p>
           </div>
         ) : (

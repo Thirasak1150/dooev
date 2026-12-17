@@ -7,9 +7,7 @@ import {
   BatteryCharging,
   Car,
   History,
-  ShieldCheck,
 } from "lucide-react";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { initLiffIdentity, type LiffIdentity } from "@/lib/liff-client";
 import type {
   CarModel,
@@ -309,14 +307,9 @@ export function LiffAppShell() {
           </div>
 
           <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <Link
-              href="/admin"
-              className="inline-flex h-[30px] items-center gap-1 rounded-full border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition hover:border-input hover:text-foreground"
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Admin</span>
-            </Link>
+            <span className="max-w-[130px] truncate rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+              {identity?.displayName || "ผู้ใช้ EV"}
+            </span>
           </div>
         </div>
       </header>

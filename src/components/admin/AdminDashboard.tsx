@@ -18,7 +18,6 @@ import {
   Users,
   Zap,
 } from "lucide-react";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { formatInteger, formatNumber, formatThb } from "@/lib/ev-calc";
 import type {
   AdminCustomerSummary,
@@ -156,9 +155,6 @@ export function AdminDashboard() {
   if (!authenticated) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-        <div className="fixed right-4 top-4">
-          <ThemeToggle />
-        </div>
         <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-sm">
           <div className="flex flex-col items-center text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -263,7 +259,6 @@ export function AdminDashboard() {
               />
               <span className="hidden sm:inline">รีเฟรช</span>
             </button>
-            <ThemeToggle />
             <Link
               href="/"
               className="inline-flex h-[30px] items-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition hover:border-input hover:text-foreground"
