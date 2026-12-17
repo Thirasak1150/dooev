@@ -123,84 +123,84 @@ const DEFAULT_CAR_MODELS = [
     model: "ATTO 3 Extended Range",
     batteryKwh: 60.48,
     rangeKm: 480,
-    imageUrl: "/cars/ev-suv-emerald.svg",
+    imageUrl: "/cars/byd-atto-3.jpg",
   },
   {
     brand: "BYD",
     model: "Dolphin Extended Range",
     batteryKwh: 60.48,
     rangeKm: 490,
-    imageUrl: "/cars/ev-hatch-teal.svg",
+    imageUrl: "/cars/byd-dolphin-ext.jpg",
   },
   {
     brand: "BYD",
     model: "Dolphin Standard Range",
     batteryKwh: 44.9,
     rangeKm: 410,
-    imageUrl: "/cars/ev-hatch-sky.svg",
+    imageUrl: "/cars/byd-dolphin-std.jpg",
   },
   {
     brand: "BYD",
     model: "SEAL Performance AWD",
     batteryKwh: 82.56,
     rangeKm: 580,
-    imageUrl: "/cars/ev-sedan-blue.svg",
+    imageUrl: "/cars/byd-seal.jpg",
   },
   {
     brand: "Tesla",
     model: "Model 3 Highland RWD",
     batteryKwh: 60.0,
     rangeKm: 513,
-    imageUrl: "/cars/ev-sedan-slate.svg",
+    imageUrl: "/cars/tesla-model-3.jpg",
   },
   {
     brand: "Tesla",
     model: "Model Y Long Range",
     batteryKwh: 75.0,
     rangeKm: 533,
-    imageUrl: "/cars/ev-suv-slate.svg",
+    imageUrl: "/cars/tesla-model-y.jpg",
   },
   {
     brand: "ORA",
     model: "Good Cat 500 Ultra",
     batteryKwh: 63.1,
     rangeKm: 500,
-    imageUrl: "/cars/ev-hatch-coral.svg",
+    imageUrl: "/cars/ora-good-cat.jpg",
   },
   {
     brand: "MG",
     model: "MG4 Electric X",
     batteryKwh: 51.0,
     rangeKm: 425,
-    imageUrl: "/cars/ev-hatch-teal.svg",
+    imageUrl: "/cars/mg4-electric.jpg",
   },
   {
     brand: "Deepal",
     model: "S07",
     batteryKwh: 66.8,
     rangeKm: 485,
-    imageUrl: "/cars/ev-suv-emerald.svg",
+    imageUrl: "/cars/deepal-s07.jpg",
   },
   {
     brand: "NETA",
     model: "NETA V-II",
     batteryKwh: 36.1,
     rangeKm: 382,
-    imageUrl: "/cars/ev-hatch-sky.svg",
+    imageUrl: "/cars/neta-v-ii.jpg",
   },
   {
     brand: "AION",
     model: "Y Plus 490 Premium",
     batteryKwh: 63.2,
     rangeKm: 490,
-    imageUrl: "/cars/ev-suv-slate.svg",
+    imageUrl: "/cars/aion-y-plus.jpg",
   },
   {
     brand: "Volvo",
     model: "EX30 Single Motor Extended",
     batteryKwh: 69.0,
     rangeKm: 480,
-    imageUrl: "/cars/ev-suv-emerald.svg",
+    imageUrl: "/cars/volvo-ex30.jpg",
   },
 ];
 
@@ -286,6 +286,17 @@ async function createAdapter(): Promise<DbAdapter> {
           now,
           now,
         ]
+      );
+    }
+  } else {
+    // Upgrade legacy seeded SVG placeholder paths to real car photos without touching custom admin uploads
+    const now = new Date().toISOString();
+    for (const car of DEFAULT_CAR_MODELS) {
+      await adapter.run(
+        `UPDATE car_models
+         SET image_url = ?, updated_at = ?
+         WHERE brand = ? AND model = ? AND (image_url IS NULL OR image_url LIKE '/cars/ev-%.svg')`,
+        [car.imageUrl, now, car.brand, car.model]
       );
     }
   }
