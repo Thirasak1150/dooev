@@ -24,9 +24,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "EV Charge LIFF — คำนวณค่าชาร์จรถไฟฟ้า & บันทึกประวัติ",
+  title: "DooEV — คำนวณค่าชาร์จรถไฟฟ้า & บันทึกประวัติผ่าน LINE",
   description:
-    "คำนวณค่าชาร์จ EV ล่วงหน้าจากรุ่นรถและขนาดแบต บันทึกเลขไมล์ ติดตามค่าไฟบาท/กม. และแจ้งเตือนถามราคาจ่ายจริงผ่าน LINE",
+    "DooEV เว็บแอป LINE LIFF สำหรับคนใช้รถ EV คำนวณค่าชาร์จล่วงหน้าจากรุ่นรถและขนาดแบต บันทึกเลขไมล์ ติดตามค่าไฟบาท/กม. และแจ้งเตือนถามราคาจ่ายจริงผ่าน LINE",
+  icons: {
+    icon: "/brand/dooev-icon.png",
+    apple: "/brand/dooev-icon.png",
+  },
 };
 
 export const viewport: Viewport = {

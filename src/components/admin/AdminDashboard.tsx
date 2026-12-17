@@ -15,7 +15,6 @@ import {
   MessageSquare,
   RefreshCw,
   Search,
-  ShieldCheck,
   Users,
   Zap,
 } from "lucide-react";
@@ -162,11 +161,14 @@ export function AdminDashboard() {
         </div>
         <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-sm">
           <div className="flex flex-col items-center text-center">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-emerald-400 dark:bg-primary dark:text-white">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <h1 className="mt-3.5 text-lg font-semibold tracking-tight text-foreground">
-              EV Charge Admin
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/dooev-mascot.png"
+              alt="DooEV Mascot"
+              className="h-20 w-20 object-contain"
+            />
+            <h1 className="mt-2.5 text-lg font-bold tracking-tight text-foreground">
+              Doo<span className="text-emerald-600 dark:text-emerald-400">EV</span> Admin
             </h1>
             <p className="mt-1 text-xs text-muted-foreground">
               เข้าสู่ระบบหลังบ้านเพื่อจัดการรุ่นรถ EV และดูข้อมูลลูกค้า
@@ -237,11 +239,15 @@ export function AdminDashboard() {
       <header className="sticky top-0 z-30 border-b border-black/[.08] bg-[rgba(251,251,253,.82)] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-[rgba(15,15,19,.82)]">
         <div className="mx-auto flex h-12 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-emerald-400 dark:bg-primary dark:text-white">
-              <Zap className="h-3.5 w-3.5" />
-            </div>
-            <span className="text-sm font-semibold tracking-tight text-foreground">
-              EV Charge Admin
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/dooev-icon.png"
+              alt="DooEV"
+              className="h-8 w-8 rounded-full border border-border bg-white object-contain p-0.5 dark:bg-card"
+            />
+            <span className="text-sm font-bold tracking-tight text-foreground">
+              Doo<span className="text-emerald-600 dark:text-emerald-400">EV</span>{" "}
+              <span className="font-medium text-muted-foreground">Admin</span>
             </span>
           </div>
 
@@ -281,7 +287,7 @@ export function AdminDashboard() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-foreground">
-              ระบบหลังบ้าน EV Charge LIFF
+              ระบบหลังบ้าน DooEV
             </h1>
             <p className="mt-0.5 text-xs text-muted-foreground">
               จัดการรุ่นรถ EV อัปโหลดรูปภาพ ติดตามลูกค้า และตรวจสอบประวัติการชาร์จผ่าน LINE

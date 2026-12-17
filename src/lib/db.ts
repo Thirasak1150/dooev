@@ -14,7 +14,7 @@ import type {
 } from "./types";
 
 const DB_PATH =
-  process.env.DATABASE_PATH || path.join(process.cwd(), "data", "ev-charge.db");
+  process.env.DATABASE_PATH || path.join(process.cwd(), "data", "dooev.db");
 
 declare global {
   var __evChargeDb: DatabaseSync | undefined;

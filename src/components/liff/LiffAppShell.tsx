@@ -8,7 +8,6 @@ import {
   Car,
   History,
   ShieldCheck,
-  Zap,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { initLiffIdentity, type LiffIdentity } from "@/lib/liff-client";
@@ -258,10 +257,16 @@ export function LiffAppShell() {
   if (loading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
-        <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-border border-t-primary" />
-        <p className="mt-3 text-xs font-medium text-muted-foreground">
-          กำลังเชื่อมต่อ LINE LIFF...
-        </p>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/brand/dooev-mascot.png"
+          alt="DooEV Mascot"
+          className="h-24 w-24 object-contain animate-bounce"
+        />
+        <div className="mt-3 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-border border-t-emerald-500" />
+          กำลังเชื่อมต่อ DooEV...
+        </div>
       </div>
     );
   }
@@ -272,13 +277,16 @@ export function LiffAppShell() {
       <header className="sticky top-0 z-30 border-b border-black/[.08] bg-[rgba(251,251,253,.82)] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-[rgba(15,15,19,.82)]">
         <div className="mx-auto flex h-12 max-w-md items-center justify-between px-4">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-emerald-400 dark:bg-primary dark:text-white">
-              <Zap className="h-3.5 w-3.5" />
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/dooev-icon.png"
+              alt="DooEV"
+              className="h-8 w-8 shrink-0 rounded-full border border-border bg-white object-contain p-0.5 dark:bg-card"
+            />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="truncate text-sm font-semibold tracking-tight text-foreground">
-                  EV Charge
+                <span className="truncate text-sm font-bold tracking-tight text-foreground">
+                  Doo<span className="text-emerald-600 dark:text-emerald-400">EV</span>
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.2 text-[10px] font-medium ${

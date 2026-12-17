@@ -30,7 +30,7 @@ interface LineWebhookEvent {
 export async function GET() {
   return NextResponse.json({
     ok: true,
-    service: "EV Charge LIFF LINE Webhook",
+    service: "DooEV LINE Webhook",
   });
 }
 
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
         await replyLineMessage(replyToken, [
           {
             type: "text",
-            text: `ยินดีต้อนรับสู่ EV Charge Tracker! ⚡🚗\n\nเปิดแอปเพื่อเลือกรุ่นรถ EV คำนวณค่าชาร์จ บันทึกเลขไมล์ และดูสถิติบาท/กม. ได้เลย:\n${openUrl}`,
+            text: `ยินดีต้อนรับสู่ DooEV! ⚡🚗\n\nเปิดแอปเพื่อเลือกรุ่นรถ EV คำนวณค่าชาร์จ บันทึกเลขไมล์ และดูสถิติบาท/กม. ได้เลย:\n${openUrl}`,
           },
         ]);
         continue;
@@ -127,7 +127,7 @@ export async function POST(request: Request) {
             await replyLineMessage(replyToken, [
               {
                 type: "text",
-                text: `📊 สรุปการชาร์จ EV ของคุณ\n• จำนวนครั้งที่บันทึกครบ: ${stats.completedSessions} ครั้ง\n• ยอดจ่ายจริงสะสม: ${formatThb(stats.totalActualCostThb)} บาท\n• พลังงานรวม: ${formatNumber(stats.totalActualKwh)} kWh\n• เฉลี่ยค่าไฟ: ${stats.avgCostPerKm !== null ? `${formatNumber(stats.avgCostPerKm)} บาท/กม.` : "ยังไม่มีข้อมูลระยะทาง"}`,
+                text: `📊 สรุปการชาร์จ DooEV ของคุณ\n• จำนวนครั้งที่บันทึกครบ: ${stats.completedSessions} ครั้ง\n• ยอดจ่ายจริงสะสม: ${formatThb(stats.totalActualCostThb)} บาท\n• พลังงานรวม: ${formatNumber(stats.totalActualKwh)} kWh\n• เฉลี่ยค่าไฟ: ${stats.avgCostPerKm !== null ? `${formatNumber(stats.avgCostPerKm)} บาท/กม.` : "ยังไม่มีข้อมูลระยะทาง"}`,
               },
             ]);
           }

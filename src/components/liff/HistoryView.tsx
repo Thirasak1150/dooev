@@ -132,12 +132,17 @@ export function HistoryView({
       {/* Session List */}
       {sessions.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-input bg-card p-8 text-center">
-          <BatteryCharging className="mx-auto h-9 w-9 text-muted-foreground/40" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/dooev-mascot.png"
+            alt="DooEV Mascot"
+            className="mx-auto h-20 w-20 object-contain"
+          />
           <p className="mt-2.5 text-sm font-semibold text-foreground">
             ยังไม่มีประวัติการชาร์จ
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            ไปที่แท็บ &quot;คำนวณชาร์จ&quot; เพื่อบันทึกการชาร์จและเลขไมล์รอบแรกได้เลย
+            ไปที่แท็บ &quot;คำนวณชาร์จ&quot; เพื่อบันทึกการชาร์จและเลขไมล์รอบแรกกับ DooEV ได้เลย
           </p>
         </div>
       ) : (

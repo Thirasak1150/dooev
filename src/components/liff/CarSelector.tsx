@@ -89,17 +89,25 @@ export function CarSelector({
   return (
     <div className="space-y-5">
       {isOnboarding && (
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            Step 1 of 1
-          </span>
-          <h1 className="mt-2.5 text-lg font-semibold tracking-tight text-foreground">
-            เลือกรุ่นรถ EV ของคุณ
-          </h1>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            ระบบจะดึงขนาดแบตเตอรี่ (kWh) ให้อัตโนมัติ เพื่อคำนวณค่าชาร์จล่วงหน้าและเก็บประวัติเลขไมล์บาท/กม. ของรถคันนี้
-          </p>
+        <section className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/dooev-mascot.png"
+            alt="DooEV Mascot"
+            className="h-22 w-22 shrink-0 object-contain"
+          />
+          <div className="min-w-0">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              ยินดีต้อนรับสู่ DooEV
+            </span>
+            <h1 className="mt-1.5 text-base font-semibold tracking-tight text-foreground">
+              เลือกรุ่นรถ EV ของคุณก่อนเลย
+            </h1>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              ดึงขนาดแบต (kWh) อัตโนมัติ พร้อมคำนวณค่าชาร์จและเก็บสถิติบาท/กม.
+            </p>
+          </div>
         </section>
       )}
 

@@ -184,32 +184,40 @@ export function ChargeCalculator({
           </button>
         </header>
 
-        {/* Live Energy Transfer Strip (OCPP-Plankton energy-bolt + car-drive-in) */}
+        {/* Live Energy Transfer Strip — DooEV mascot shooting energy-bolt into the EV */}
         <div className="px-4 py-3.5">
-          <div className="flex items-center gap-3">
-            {/* Left: Station / Battery spec */}
-            <div className="shrink-0 space-y-1">
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300">
-                <BatteryCharging className="h-3 w-3" />
-                {activeVehicle.effectiveBatteryKwh} kWh
-              </span>
-              <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                {stats.latestOdometerKm !== null
-                  ? `ไมล์ ${formatInteger(stats.latestOdometerKm)} กม.`
-                  : "ยังไม่บันทึกไมล์"}
-              </p>
+          <div className="flex items-center gap-2.5">
+            {/* Left: DooEV Mascot + Battery Spec */}
+            <div className="flex items-center gap-2 shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/dooev-mascot.png"
+                alt="DooEV Mascot"
+                className="h-14 w-14 shrink-0 object-contain"
+              />
+              <div className="space-y-1">
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300">
+                  <BatteryCharging className="h-3 w-3" />
+                  {activeVehicle.effectiveBatteryKwh} kWh
+                </span>
+                <p className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                  {stats.latestOdometerKm !== null
+                    ? `ไมล์ ${formatInteger(stats.latestOdometerKm)}`
+                    : "ยังไม่บันทึกไมล์"}
+                </p>
+              </div>
             </div>
 
             {/* Middle: Animated OCPP-Plankton energy bolt track */}
             <div className="relative flex-1 flex items-center">
-              <div className="h-[2px] w-full rounded-full bg-emerald-500/20 dark:bg-emerald-400/20" />
+              <div className="h-[2px] w-full rounded-full bg-emerald-500/25 dark:bg-emerald-400/25" />
               <span className="energy-bolt" />
             </div>
 
             {/* Right: Car visual */}
             <div
               key={activeVehicle.id}
-              className="car-drive-in h-14 w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-secondary"
+              className="car-drive-in h-14 w-22 shrink-0 overflow-hidden rounded-xl border border-border bg-secondary"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img

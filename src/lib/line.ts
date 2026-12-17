@@ -55,7 +55,7 @@ export function buildAskActualCostFlexMessage(session: ChargingSession) {
         contents: [
           {
             type: "text",
-            text: "⚡ บันทึกแผนการชาร์จแล้ว",
+            text: "⚡ DooEV บันทึกแผนการชาร์จแล้ว",
             color: "#ffffff",
             weight: "bold",
             size: "md",
@@ -220,7 +220,7 @@ export function buildActualConfirmedFlexMessage(session: ChargingSession) {
         contents: [
           {
             type: "text",
-            text: "✅ บันทึกยอดจ่ายจริงเรียบร้อย",
+            text: "✅ DooEV บันทึกยอดจ่ายจริงแล้ว",
             color: "#ffffff",
             weight: "bold",
             size: "md",

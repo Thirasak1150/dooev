@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MessageCircle, Send, X } from "lucide-react";
+import { Send, X } from "lucide-react";
 import { formatNumber, formatThb } from "@/lib/ev-calc";
 import type { ChargingSession } from "@/lib/types";
 
@@ -43,12 +43,15 @@ export function LineFollowupToast({
     <section className="overflow-hidden rounded-2xl border border-emerald-200 bg-card shadow-sm dark:border-emerald-400/30">
       <header className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-2.5">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#00B900] text-white">
-            <MessageCircle className="h-3.5 w-3.5" />
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/dooev-icon.png"
+            alt="DooEV Bot"
+            className="h-7 w-7 shrink-0 rounded-full border border-emerald-200 bg-white object-contain p-0.5 dark:border-emerald-400/30 dark:bg-card"
+          />
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-foreground">
-              LINE OA ส่งข้อความถามยอดจ่ายจริงแล้ว
+              DooEV Bot ส่ง LINE ถามยอดจ่ายจริงแล้ว
             </p>
           </div>
           {mode === "simulated" && (
