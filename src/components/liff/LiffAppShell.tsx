@@ -277,33 +277,35 @@ export function LiffAppShell() {
       <header className="sticky top-0 z-30 border-b border-black/[.08] bg-[rgba(251,251,253,.82)] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-[rgba(15,15,19,.82)]">
         <div className="mx-auto flex h-12 max-w-md items-center justify-between px-4">
           <div className="flex items-center gap-2 min-w-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/dooev-icon.png"
-              alt="DooEV"
-              className="h-8 w-8 shrink-0 rounded-full border border-border bg-white object-contain p-0.5 dark:bg-card"
-            />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="truncate text-sm font-bold tracking-tight text-foreground">
-                  Doo<span className="text-emerald-600 dark:text-emerald-400">EV</span>
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.2 text-[10px] font-medium ${
-                    identity?.isDemo
-                      ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300"
-                      : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300"
-                  }`}
-                >
+            <Link href="/" className="flex items-center gap-2 min-w-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/dooev-icon.png"
+                alt="DooEV"
+                className="h-8 w-8 shrink-0 rounded-full border border-border bg-white object-contain p-0.5 dark:bg-card"
+              />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="truncate text-sm font-bold tracking-tight text-foreground">
+                    Doo<span className="text-emerald-600 dark:text-emerald-400">EV</span>
+                  </span>
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      identity?.isDemo ? "bg-amber-500" : "bg-emerald-500"
+                    className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.2 text-[10px] font-medium ${
+                      identity?.isDemo
+                        ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300"
+                        : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300"
                     }`}
-                  />
-                  {identity?.isDemo ? "Demo" : "LIFF"}
-                </span>
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        identity?.isDemo ? "bg-amber-500" : "bg-emerald-500"
+                      }`}
+                    />
+                    {identity?.isDemo ? "Demo" : "LIFF"}
+                  </span>
+                </div>
               </div>
-            </div>
+            </Link>
           </div>
 
           <div className="flex items-center gap-2">

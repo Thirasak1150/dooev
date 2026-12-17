@@ -14,7 +14,7 @@ function getLiffActionUrl(sessionId?: string): string {
   if (liffId) {
     return `https://liff.line.me/${liffId}${query}`;
   }
-  return `${appUrl}/${query}`;
+  return `${appUrl}/liff${query}`;
 }
 
 export function verifyLineSignature(

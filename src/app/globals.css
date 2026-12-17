@@ -238,12 +238,28 @@ input[type="range"].ev-slider::-moz-range-thumb {
   animation: shine-sweep 3.2s ease-in-out infinite;
 }
 
+@keyframes gradient-drift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.gradient-heading {
+  background-size: 200% 100%;
+  animation: gradient-drift 7s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .charging-slot,
   .charging-stripes,
   .energy-bolt,
   .car-drive-in,
-  .shine-overlay {
+  .shine-overlay,
+  .gradient-heading {
     animation: none !important;
   }
 }
