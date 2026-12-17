@@ -23,12 +23,12 @@ export async function GET(request: Request) {
       );
     }
 
-    const sessions = listChargingSessions({
+    const sessions = await listChargingSessions({
       lineUserId,
       userVehicleId,
       limit: 100,
     });
-    const stats = getVehicleStats(lineUserId, userVehicleId);
+    const stats = await getVehicleStats(lineUserId, userVehicleId);
 
     return NextResponse.json({ sessions, stats });
   } catch (err) {
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const vehicle = getUserVehicleById(userVehicleId);
+    const vehicle = await getUserVehicleById(userVehicleId);
     if (!vehicle || vehicle.lineUserId !== lineUserId) {
       return NextResponse.json(
         { error: "ไม่พบข้อมูลรถของผู้ใช้นี้" },
@@ -102,7 +102,7 @@ export async function POST(request: Request) {
       pricePerKwh,
     });
 
-    const session = createChargingSession({
+    const session = await createChargingSession({
       lineUserId,
       userVehicleId: vehicle.id,
       carModelId: vehicle.carModelId,
@@ -120,12 +120,12 @@ export async function POST(request: Request) {
     // Push follow-up LINE message asking for actual cost paid
     const lineNotification = await sendActualCostFollowUpMessage(session);
 
-    const sessions = listChargingSessions({
+    const sessions = await listChargingSessions({
       lineUserId,
       userVehicleId: vehicle.id,
       limit: 100,
     });
-    const stats = getVehicleStats(lineUserId, vehicle.id);
+    const stats = await getVehicleStats(lineUserId, vehicle.id);
 
     return NextResponse.json(
       {

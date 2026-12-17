@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { DatabaseSync } from "node:sqlite";
+import { neon } from "@neondatabase/serverless";
 import { calculateActualMetrics, round2 } from "./ev-calc";
 import type {
   AdminCustomerSummary,
@@ -13,231 +13,294 @@ import type {
   VehicleStats,
 } from "./types";
 
-const DB_PATH =
-  process.env.DATABASE_PATH || path.join(process.cwd(), "data", "dooev.db");
+interface DbAdapter {
+  kind: "postgres" | "sqlite";
+  all(sql: string, params?: unknown[]): Promise<Record<string, unknown>[]>;
+  get(
+    sql: string,
+    params?: unknown[]
+  ): Promise<Record<string, unknown> | undefined>;
+  run(sql: string, params?: unknown[]): Promise<{ changes: number }>;
+  exec(sql: string): Promise<void>;
+}
 
 declare global {
-  var __evChargeDb: DatabaseSync | undefined;
+  var __dooevDbPromise: Promise<DbAdapter> | undefined;
 }
 
-function getDb(): DatabaseSync {
-  if (globalThis.__evChargeDb) {
-    return globalThis.__evChargeDb;
-  }
-
-  const dir = path.dirname(DB_PATH);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-
-  const db = new DatabaseSync(DB_PATH);
-  db.exec("PRAGMA journal_mode = WAL;");
-  db.exec("PRAGMA foreign_keys = ON;");
-
-  initializeSchema(db);
-  seedDefaultCarModels(db);
-
-  globalThis.__evChargeDb = db;
-  return db;
+function getPostgresUrl(): string | null {
+  const url =
+    process.env.DATABASE_URL?.trim() ||
+    process.env.POSTGRES_URL?.trim() ||
+    "";
+  return url.startsWith("postgres://") || url.startsWith("postgresql://")
+    ? url
+    : null;
 }
 
-function initializeSchema(db: DatabaseSync) {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS car_models (
-      id TEXT PRIMARY KEY,
-      brand TEXT NOT NULL,
-      model TEXT NOT NULL,
-      battery_kwh REAL NOT NULL,
-      range_km INTEGER,
-      image_url TEXT,
-      is_active INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS users (
-      line_user_id TEXT PRIMARY KEY,
-      display_name TEXT NOT NULL,
-      picture_url TEXT,
-      status_message TEXT,
-      active_vehicle_id TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS user_vehicles (
-      id TEXT PRIMARY KEY,
-      line_user_id TEXT NOT NULL,
-      car_model_id TEXT NOT NULL,
-      nickname TEXT,
-      license_plate TEXT,
-      custom_battery_kwh REAL,
-      created_at TEXT NOT NULL,
-      FOREIGN KEY (line_user_id) REFERENCES users(line_user_id) ON DELETE CASCADE,
-      FOREIGN KEY (car_model_id) REFERENCES car_models(id)
-    );
-
-    CREATE TABLE IF NOT EXISTS charging_sessions (
-      id TEXT PRIMARY KEY,
-      line_user_id TEXT NOT NULL,
-      user_vehicle_id TEXT NOT NULL,
-      car_model_id TEXT NOT NULL,
-      battery_kwh_snapshot REAL NOT NULL,
-      start_percent REAL NOT NULL,
-      target_percent REAL NOT NULL,
-      price_per_kwh REAL NOT NULL,
-      odometer_km REAL NOT NULL,
-      previous_odometer_km REAL,
-      distance_since_prev_km REAL,
-      estimated_kwh REAL NOT NULL,
-      estimated_cost_thb REAL NOT NULL,
-      actual_cost_thb REAL,
-      actual_kwh REAL,
-      cost_per_km REAL,
-      km_per_kwh REAL,
-      station_name TEXT,
-      note TEXT,
-      status TEXT NOT NULL DEFAULT 'pending_actual',
-      line_prompt_sent INTEGER NOT NULL DEFAULT 0,
-      line_prompt_mode TEXT,
-      created_at TEXT NOT NULL,
-      actual_recorded_at TEXT,
-      FOREIGN KEY (line_user_id) REFERENCES users(line_user_id) ON DELETE CASCADE,
-      FOREIGN KEY (user_vehicle_id) REFERENCES user_vehicles(id) ON DELETE CASCADE,
-      FOREIGN KEY (car_model_id) REFERENCES car_models(id)
-    );
-
-    CREATE TABLE IF NOT EXISTS line_message_logs (
-      id TEXT PRIMARY KEY,
-      line_user_id TEXT NOT NULL,
-      session_id TEXT,
-      direction TEXT NOT NULL,
-      mode TEXT NOT NULL,
-      message_type TEXT NOT NULL,
-      payload_summary TEXT NOT NULL,
-      raw_payload TEXT,
-      status TEXT NOT NULL,
-      error_message TEXT,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_sessions_user ON charging_sessions(line_user_id, created_at DESC);
-    CREATE INDEX IF NOT EXISTS idx_sessions_vehicle ON charging_sessions(user_vehicle_id, odometer_km ASC, created_at ASC);
-    CREATE INDEX IF NOT EXISTS idx_user_vehicles_user ON user_vehicles(line_user_id);
-  `);
+function convertPlaceholdersToPg(sql: string): string {
+  let idx = 0;
+  return sql.replace(/\?/g, () => `$${++idx}`);
 }
 
-function seedDefaultCarModels(db: DatabaseSync) {
-  const row = db
-    .prepare("SELECT COUNT(*) as cnt FROM car_models")
-    .get() as { cnt: number };
-  if (row && row.cnt > 0) return;
+const SCHEMA_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS car_models (
+    id TEXT PRIMARY KEY,
+    brand TEXT NOT NULL,
+    model TEXT NOT NULL,
+    battery_kwh DOUBLE PRECISION NOT NULL,
+    range_km INTEGER,
+    image_url TEXT,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS users (
+    line_user_id TEXT PRIMARY KEY,
+    display_name TEXT NOT NULL,
+    picture_url TEXT,
+    status_message TEXT,
+    active_vehicle_id TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS user_vehicles (
+    id TEXT PRIMARY KEY,
+    line_user_id TEXT NOT NULL REFERENCES users(line_user_id) ON DELETE CASCADE,
+    car_model_id TEXT NOT NULL REFERENCES car_models(id),
+    nickname TEXT,
+    license_plate TEXT,
+    custom_battery_kwh DOUBLE PRECISION,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS charging_sessions (
+    id TEXT PRIMARY KEY,
+    line_user_id TEXT NOT NULL REFERENCES users(line_user_id) ON DELETE CASCADE,
+    user_vehicle_id TEXT NOT NULL REFERENCES user_vehicles(id) ON DELETE CASCADE,
+    car_model_id TEXT NOT NULL REFERENCES car_models(id),
+    battery_kwh_snapshot DOUBLE PRECISION NOT NULL,
+    start_percent DOUBLE PRECISION NOT NULL,
+    target_percent DOUBLE PRECISION NOT NULL,
+    price_per_kwh DOUBLE PRECISION NOT NULL,
+    odometer_km DOUBLE PRECISION NOT NULL,
+    previous_odometer_km DOUBLE PRECISION,
+    distance_since_prev_km DOUBLE PRECISION,
+    estimated_kwh DOUBLE PRECISION NOT NULL,
+    estimated_cost_thb DOUBLE PRECISION NOT NULL,
+    actual_cost_thb DOUBLE PRECISION,
+    actual_kwh DOUBLE PRECISION,
+    cost_per_km DOUBLE PRECISION,
+    km_per_kwh DOUBLE PRECISION,
+    station_name TEXT,
+    note TEXT,
+    status TEXT NOT NULL DEFAULT 'pending_actual',
+    line_prompt_sent INTEGER NOT NULL DEFAULT 0,
+    line_prompt_mode TEXT,
+    created_at TEXT NOT NULL,
+    actual_recorded_at TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS line_message_logs (
+    id TEXT PRIMARY KEY,
+    line_user_id TEXT NOT NULL,
+    session_id TEXT,
+    direction TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    message_type TEXT NOT NULL,
+    payload_summary TEXT NOT NULL,
+    raw_payload TEXT,
+    status TEXT NOT NULL,
+    error_message TEXT,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_sessions_user ON charging_sessions(line_user_id, created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_sessions_vehicle ON charging_sessions(user_vehicle_id, odometer_km ASC, created_at ASC)`,
+  `CREATE INDEX IF NOT EXISTS idx_user_vehicles_user ON user_vehicles(line_user_id)`,
+];
 
-  const now = new Date().toISOString();
-  const defaults = [
-    {
-      brand: "BYD",
-      model: "ATTO 3 Extended Range",
-      batteryKwh: 60.48,
-      rangeKm: 480,
-      imageUrl: "/cars/ev-suv-emerald.svg",
-    },
-    {
-      brand: "BYD",
-      model: "Dolphin Extended Range",
-      batteryKwh: 60.48,
-      rangeKm: 490,
-      imageUrl: "/cars/ev-hatch-teal.svg",
-    },
-    {
-      brand: "BYD",
-      model: "Dolphin Standard Range",
-      batteryKwh: 44.9,
-      rangeKm: 410,
-      imageUrl: "/cars/ev-hatch-sky.svg",
-    },
-    {
-      brand: "BYD",
-      model: "SEAL Performance AWD",
-      batteryKwh: 82.56,
-      rangeKm: 580,
-      imageUrl: "/cars/ev-sedan-blue.svg",
-    },
-    {
-      brand: "Tesla",
-      model: "Model 3 Highland RWD",
-      batteryKwh: 60.0,
-      rangeKm: 513,
-      imageUrl: "/cars/ev-sedan-slate.svg",
-    },
-    {
-      brand: "Tesla",
-      model: "Model Y Long Range",
-      batteryKwh: 75.0,
-      rangeKm: 533,
-      imageUrl: "/cars/ev-suv-slate.svg",
-    },
-    {
-      brand: "ORA",
-      model: "Good Cat 500 Ultra",
-      batteryKwh: 63.1,
-      rangeKm: 500,
-      imageUrl: "/cars/ev-hatch-coral.svg",
-    },
-    {
-      brand: "MG",
-      model: "MG4 Electric X",
-      batteryKwh: 51.0,
-      rangeKm: 425,
-      imageUrl: "/cars/ev-hatch-teal.svg",
-    },
-    {
-      brand: "Deepal",
-      model: "S07",
-      batteryKwh: 66.8,
-      rangeKm: 485,
-      imageUrl: "/cars/ev-suv-emerald.svg",
-    },
-    {
-      brand: "NETA",
-      model: "NETA V-II",
-      batteryKwh: 36.1,
-      rangeKm: 382,
-      imageUrl: "/cars/ev-hatch-sky.svg",
-    },
-    {
-      brand: "AION",
-      model: "Y Plus 490 Premium",
-      batteryKwh: 63.2,
-      rangeKm: 490,
-      imageUrl: "/cars/ev-suv-slate.svg",
-    },
-    {
-      brand: "Volvo",
-      model: "EX30 Single Motor Extended",
-      batteryKwh: 69.0,
-      rangeKm: 480,
-      imageUrl: "/cars/ev-suv-emerald.svg",
-    },
-  ];
+const DEFAULT_CAR_MODELS = [
+  {
+    brand: "BYD",
+    model: "ATTO 3 Extended Range",
+    batteryKwh: 60.48,
+    rangeKm: 480,
+    imageUrl: "/cars/ev-suv-emerald.svg",
+  },
+  {
+    brand: "BYD",
+    model: "Dolphin Extended Range",
+    batteryKwh: 60.48,
+    rangeKm: 490,
+    imageUrl: "/cars/ev-hatch-teal.svg",
+  },
+  {
+    brand: "BYD",
+    model: "Dolphin Standard Range",
+    batteryKwh: 44.9,
+    rangeKm: 410,
+    imageUrl: "/cars/ev-hatch-sky.svg",
+  },
+  {
+    brand: "BYD",
+    model: "SEAL Performance AWD",
+    batteryKwh: 82.56,
+    rangeKm: 580,
+    imageUrl: "/cars/ev-sedan-blue.svg",
+  },
+  {
+    brand: "Tesla",
+    model: "Model 3 Highland RWD",
+    batteryKwh: 60.0,
+    rangeKm: 513,
+    imageUrl: "/cars/ev-sedan-slate.svg",
+  },
+  {
+    brand: "Tesla",
+    model: "Model Y Long Range",
+    batteryKwh: 75.0,
+    rangeKm: 533,
+    imageUrl: "/cars/ev-suv-slate.svg",
+  },
+  {
+    brand: "ORA",
+    model: "Good Cat 500 Ultra",
+    batteryKwh: 63.1,
+    rangeKm: 500,
+    imageUrl: "/cars/ev-hatch-coral.svg",
+  },
+  {
+    brand: "MG",
+    model: "MG4 Electric X",
+    batteryKwh: 51.0,
+    rangeKm: 425,
+    imageUrl: "/cars/ev-hatch-teal.svg",
+  },
+  {
+    brand: "Deepal",
+    model: "S07",
+    batteryKwh: 66.8,
+    rangeKm: 485,
+    imageUrl: "/cars/ev-suv-emerald.svg",
+  },
+  {
+    brand: "NETA",
+    model: "NETA V-II",
+    batteryKwh: 36.1,
+    rangeKm: 382,
+    imageUrl: "/cars/ev-hatch-sky.svg",
+  },
+  {
+    brand: "AION",
+    model: "Y Plus 490 Premium",
+    batteryKwh: 63.2,
+    rangeKm: 490,
+    imageUrl: "/cars/ev-suv-slate.svg",
+  },
+  {
+    brand: "Volvo",
+    model: "EX30 Single Motor Extended",
+    batteryKwh: 69.0,
+    rangeKm: 480,
+    imageUrl: "/cars/ev-suv-emerald.svg",
+  },
+];
 
-  const stmt = db.prepare(`
-    INSERT INTO car_models (id, brand, model, battery_kwh, range_km, image_url, is_active, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
-  `);
+async function createAdapter(): Promise<DbAdapter> {
+  const pgUrl = getPostgresUrl();
 
-  for (const car of defaults) {
-    stmt.run(
-      crypto.randomUUID(),
-      car.brand,
-      car.model,
-      car.batteryKwh,
-      car.rangeKm,
-      car.imageUrl,
-      now,
-      now
-    );
+  let adapter: DbAdapter;
+
+  if (pgUrl) {
+    const sql = neon(pgUrl);
+    adapter = {
+      kind: "postgres",
+      async all(text, params = []) {
+        const res = await sql.query(convertPlaceholdersToPg(text), params);
+        return res as Record<string, unknown>[];
+      },
+      async get(text, params = []) {
+        const res = await sql.query(convertPlaceholdersToPg(text), params);
+        return (res as Record<string, unknown>[])[0];
+      },
+      async run(text, params = []) {
+        const pgSql = convertPlaceholdersToPg(text);
+        const res = await sql.query(pgSql, params, { fullResults: true });
+        return { changes: Number(res.rowCount ?? 0) };
+      },
+      async exec(text) {
+        await sql.query(text);
+      },
+    };
+  } else {
+    const { DatabaseSync } = await import("node:sqlite");
+    const dbPath =
+      process.env.DATABASE_PATH ||
+      (process.env.VERCEL
+        ? "/tmp/dooev.db"
+        : path.join(process.cwd(), "data", "dooev.db"));
+
+    const dir = path.dirname(dbPath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+
+    const db = new DatabaseSync(dbPath);
+    db.exec("PRAGMA journal_mode = WAL;");
+    db.exec("PRAGMA foreign_keys = ON;");
+
+    adapter = {
+      kind: "sqlite",
+      async all(text, params = []) {
+        return db.prepare(text).all(...params);
+      },
+      async get(text, params = []) {
+        return db.prepare(text).get(...params);
+      },
+      async run(text, params = []) {
+        const res = db.prepare(text).run(...params);
+        return { changes: Number(res.changes ?? 0) };
+      },
+      async exec(text) {
+        db.exec(text);
+      },
+    };
   }
+
+  for (const stmt of SCHEMA_STATEMENTS) {
+    await adapter.exec(stmt);
+  }
+
+  const cntRow = await adapter.get("SELECT COUNT(*) as cnt FROM car_models");
+  if (!cntRow || Number(cntRow.cnt) === 0) {
+    const now = new Date().toISOString();
+    for (const car of DEFAULT_CAR_MODELS) {
+      await adapter.run(
+        `INSERT INTO car_models (id, brand, model, battery_kwh, range_km, image_url, is_active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+        [
+          crypto.randomUUID(),
+          car.brand,
+          car.model,
+          car.batteryKwh,
+          car.rangeKm,
+          car.imageUrl,
+          now,
+          now,
+        ]
+      );
+    }
+  }
+
+  return adapter;
+}
+
+function getDb(): Promise<DbAdapter> {
+  if (!globalThis.__dooevDbPromise) {
+    globalThis.__dooevDbPromise = createAdapter().catch((err) => {
+      globalThis.__dooevDbPromise = undefined;
+      throw err;
+    });
+  }
+  return globalThis.__dooevDbPromise;
 }
 
 // ==========================================
@@ -250,7 +313,10 @@ function mapCarModel(row: Record<string, unknown>): CarModel {
     brand: String(row.brand),
     model: String(row.model),
     batteryKwh: Number(row.battery_kwh),
-    rangeKm: row.range_km !== null && row.range_km !== undefined ? Number(row.range_km) : null,
+    rangeKm:
+      row.range_km !== null && row.range_km !== undefined
+        ? Number(row.range_km)
+        : null,
     imageUrl: row.image_url ? String(row.image_url) : null,
     isActive: Number(row.is_active) === 1,
     createdAt: String(row.created_at),
@@ -258,50 +324,51 @@ function mapCarModel(row: Record<string, unknown>): CarModel {
   };
 }
 
-export function listCarModels(includeInactive = false): CarModel[] {
-  const db = getDb();
+export async function listCarModels(
+  includeInactive = false
+): Promise<CarModel[]> {
+  const db = await getDb();
   const sql = includeInactive
     ? "SELECT * FROM car_models ORDER BY brand ASC, model ASC"
     : "SELECT * FROM car_models WHERE is_active = 1 ORDER BY brand ASC, model ASC";
-  const rows = db.prepare(sql).all() as Record<string, unknown>[];
+  const rows = await db.all(sql);
   return rows.map(mapCarModel);
 }
 
-export function getCarModelById(id: string): CarModel | null {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT * FROM car_models WHERE id = ?")
-    .get(id) as Record<string, unknown> | undefined;
+export async function getCarModelById(id: string): Promise<CarModel | null> {
+  const db = await getDb();
+  const row = await db.get("SELECT * FROM car_models WHERE id = ?", [id]);
   return row ? mapCarModel(row) : null;
 }
 
-export function createCarModel(data: {
+export async function createCarModel(data: {
   brand: string;
   model: string;
   batteryKwh: number;
   rangeKm?: number | null;
   imageUrl?: string | null;
-}): CarModel {
-  const db = getDb();
+}): Promise<CarModel> {
+  const db = await getDb();
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
-  db.prepare(
+  await db.run(
     `INSERT INTO car_models (id, brand, model, battery_kwh, range_km, image_url, is_active, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`
-  ).run(
-    id,
-    data.brand.trim(),
-    data.model.trim(),
-    Number(data.batteryKwh),
-    data.rangeKm ? Number(data.rangeKm) : null,
-    data.imageUrl || null,
-    now,
-    now
+     VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+    [
+      id,
+      data.brand.trim(),
+      data.model.trim(),
+      Number(data.batteryKwh),
+      data.rangeKm ? Number(data.rangeKm) : null,
+      data.imageUrl || null,
+      now,
+      now,
+    ]
   );
-  return getCarModelById(id)!;
+  return (await getCarModelById(id))!;
 }
 
-export function updateCarModel(
+export async function updateCarModel(
   id: string,
   data: {
     brand?: string;
@@ -311,45 +378,61 @@ export function updateCarModel(
     imageUrl?: string | null;
     isActive?: boolean;
   }
-): CarModel | null {
-  const db = getDb();
-  const existing = getCarModelById(id);
+): Promise<CarModel | null> {
+  const db = await getDb();
+  const existing = await getCarModelById(id);
   if (!existing) return null;
 
   const now = new Date().toISOString();
-  db.prepare(
+  await db.run(
     `UPDATE car_models
      SET brand = ?, model = ?, battery_kwh = ?, range_km = ?, image_url = ?, is_active = ?, updated_at = ?
-     WHERE id = ?`
-  ).run(
-    data.brand !== undefined ? data.brand.trim() : existing.brand,
-    data.model !== undefined ? data.model.trim() : existing.model,
-    data.batteryKwh !== undefined ? Number(data.batteryKwh) : existing.batteryKwh,
-    data.rangeKm !== undefined ? (data.rangeKm ? Number(data.rangeKm) : null) : existing.rangeKm,
-    data.imageUrl !== undefined ? data.imageUrl : existing.imageUrl,
-    data.isActive !== undefined ? (data.isActive ? 1 : 0) : existing.isActive ? 1 : 0,
-    now,
-    id
+     WHERE id = ?`,
+    [
+      data.brand !== undefined ? data.brand.trim() : existing.brand,
+      data.model !== undefined ? data.model.trim() : existing.model,
+      data.batteryKwh !== undefined
+        ? Number(data.batteryKwh)
+        : existing.batteryKwh,
+      data.rangeKm !== undefined
+        ? data.rangeKm
+          ? Number(data.rangeKm)
+          : null
+        : existing.rangeKm,
+      data.imageUrl !== undefined ? data.imageUrl : existing.imageUrl,
+      data.isActive !== undefined
+        ? data.isActive
+          ? 1
+          : 0
+        : existing.isActive
+          ? 1
+          : 0,
+      now,
+      id,
+    ]
   );
   return getCarModelById(id);
 }
 
-export function deleteCarModel(id: string): { deleted: boolean; archived: boolean } {
-  const db = getDb();
-  const usage = db
-    .prepare("SELECT COUNT(*) as cnt FROM user_vehicles WHERE car_model_id = ?")
-    .get(id) as { cnt: number };
+export async function deleteCarModel(
+  id: string
+): Promise<{ deleted: boolean; archived: boolean }> {
+  const db = await getDb();
+  const usage = await db.get(
+    "SELECT COUNT(*) as cnt FROM user_vehicles WHERE car_model_id = ?",
+    [id]
+  );
 
-  if (usage && usage.cnt > 0) {
-    // Soft archive so user history remains intact
-    db.prepare(
-      "UPDATE car_models SET is_active = 0, updated_at = ? WHERE id = ?"
-    ).run(new Date().toISOString(), id);
+  if (usage && Number(usage.cnt) > 0) {
+    await db.run(
+      "UPDATE car_models SET is_active = 0, updated_at = ? WHERE id = ?",
+      [new Date().toISOString(), id]
+    );
     return { deleted: false, archived: true };
   }
 
-  const res = db.prepare("DELETE FROM car_models WHERE id = ?").run(id);
-  return { deleted: Number(res.changes) > 0, archived: false };
+  const res = await db.run("DELETE FROM car_models WHERE id = ?", [id]);
+  return { deleted: res.changes > 0, archived: false };
 }
 
 // ==========================================
@@ -362,61 +445,67 @@ function mapUser(row: Record<string, unknown>): UserProfile {
     displayName: String(row.display_name),
     pictureUrl: row.picture_url ? String(row.picture_url) : null,
     statusMessage: row.status_message ? String(row.status_message) : null,
-    activeVehicleId: row.active_vehicle_id ? String(row.active_vehicle_id) : null,
+    activeVehicleId: row.active_vehicle_id
+      ? String(row.active_vehicle_id)
+      : null,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
   };
 }
 
-export function upsertUser(profile: {
+export async function upsertUser(profile: {
   lineUserId: string;
   displayName: string;
   pictureUrl?: string | null;
   statusMessage?: string | null;
-}): UserProfile {
-  const db = getDb();
+}): Promise<UserProfile> {
+  const db = await getDb();
   const now = new Date().toISOString();
-  const existing = db
-    .prepare("SELECT * FROM users WHERE line_user_id = ?")
-    .get(profile.lineUserId) as Record<string, unknown> | undefined;
+  const existing = await db.get("SELECT * FROM users WHERE line_user_id = ?", [
+    profile.lineUserId,
+  ]);
 
   if (existing) {
-    db.prepare(
+    await db.run(
       `UPDATE users
        SET display_name = ?, picture_url = COALESCE(?, picture_url), status_message = COALESCE(?, status_message), updated_at = ?
-       WHERE line_user_id = ?`
-    ).run(
-      profile.displayName || String(existing.display_name),
-      profile.pictureUrl ?? null,
-      profile.statusMessage ?? null,
-      now,
-      profile.lineUserId
+       WHERE line_user_id = ?`,
+      [
+        profile.displayName || String(existing.display_name),
+        profile.pictureUrl ?? null,
+        profile.statusMessage ?? null,
+        now,
+        profile.lineUserId,
+      ]
     );
   } else {
-    db.prepare(
+    await db.run(
       `INSERT INTO users (line_user_id, display_name, picture_url, status_message, active_vehicle_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, NULL, ?, ?)`
-    ).run(
-      profile.lineUserId,
-      profile.displayName || "ผู้ใช้ EV",
-      profile.pictureUrl ?? null,
-      profile.statusMessage ?? null,
-      now,
-      now
+       VALUES (?, ?, ?, ?, NULL, ?, ?)`,
+      [
+        profile.lineUserId,
+        profile.displayName || "ผู้ใช้ EV",
+        profile.pictureUrl ?? null,
+        profile.statusMessage ?? null,
+        now,
+        now,
+      ]
     );
   }
 
-  const updated = db
-    .prepare("SELECT * FROM users WHERE line_user_id = ?")
-    .get(profile.lineUserId) as Record<string, unknown>;
-  return mapUser(updated);
+  const updated = await db.get("SELECT * FROM users WHERE line_user_id = ?", [
+    profile.lineUserId,
+  ]);
+  return mapUser(updated!);
 }
 
-export function getUserById(lineUserId: string): UserProfile | null {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT * FROM users WHERE line_user_id = ?")
-    .get(lineUserId) as Record<string, unknown> | undefined;
+export async function getUserById(
+  lineUserId: string
+): Promise<UserProfile | null> {
+  const db = await getDb();
+  const row = await db.get("SELECT * FROM users WHERE line_user_id = ?", [
+    lineUserId,
+  ]);
   return row ? mapUser(row) : null;
 }
 
@@ -438,86 +527,95 @@ function mapUserVehicle(row: Record<string, unknown>): UserVehicle {
     brand: String(row.brand),
     model: String(row.model),
     batteryKwh,
-    rangeKm: row.range_km !== null && row.range_km !== undefined ? Number(row.range_km) : null,
+    rangeKm:
+      row.range_km !== null && row.range_km !== undefined
+        ? Number(row.range_km)
+        : null,
     imageUrl: row.image_url ? String(row.image_url) : null,
     effectiveBatteryKwh: customBatteryKwh ?? batteryKwh,
   };
 }
 
-export function listUserVehicles(lineUserId: string): UserVehicle[] {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT uv.*, cm.brand, cm.model, cm.battery_kwh, cm.range_km, cm.image_url
-       FROM user_vehicles uv
-       JOIN car_models cm ON cm.id = uv.car_model_id
-       WHERE uv.line_user_id = ?
-       ORDER BY uv.created_at DESC`
-    )
-    .all(lineUserId) as Record<string, unknown>[];
+export async function listUserVehicles(
+  lineUserId: string
+): Promise<UserVehicle[]> {
+  const db = await getDb();
+  const rows = await db.all(
+    `SELECT uv.*, cm.brand, cm.model, cm.battery_kwh, cm.range_km, cm.image_url
+     FROM user_vehicles uv
+     JOIN car_models cm ON cm.id = uv.car_model_id
+     WHERE uv.line_user_id = ?
+     ORDER BY uv.created_at DESC`,
+    [lineUserId]
+  );
   return rows.map(mapUserVehicle);
 }
 
-export function getUserVehicleById(vehicleId: string): UserVehicle | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT uv.*, cm.brand, cm.model, cm.battery_kwh, cm.range_km, cm.image_url
-       FROM user_vehicles uv
-       JOIN car_models cm ON cm.id = uv.car_model_id
-       WHERE uv.id = ?`
-    )
-    .get(vehicleId) as Record<string, unknown> | undefined;
+export async function getUserVehicleById(
+  vehicleId: string
+): Promise<UserVehicle | null> {
+  const db = await getDb();
+  const row = await db.get(
+    `SELECT uv.*, cm.brand, cm.model, cm.battery_kwh, cm.range_km, cm.image_url
+     FROM user_vehicles uv
+     JOIN car_models cm ON cm.id = uv.car_model_id
+     WHERE uv.id = ?`,
+    [vehicleId]
+  );
   return row ? mapUserVehicle(row) : null;
 }
 
-export function addOrSelectUserVehicle(params: {
+export async function addOrSelectUserVehicle(params: {
   lineUserId: string;
   carModelId: string;
   nickname?: string | null;
   licensePlate?: string | null;
   customBatteryKwh?: number | null;
   setAsActive?: boolean;
-}): UserVehicle {
-  const db = getDb();
+}): Promise<UserVehicle> {
+  const db = await getDb();
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
 
-  db.prepare(
+  await db.run(
     `INSERT INTO user_vehicles (id, line_user_id, car_model_id, nickname, license_plate, custom_battery_kwh, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    params.lineUserId,
-    params.carModelId,
-    params.nickname?.trim() || null,
-    params.licensePlate?.trim() || null,
-    params.customBatteryKwh ? Number(params.customBatteryKwh) : null,
-    now
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      params.lineUserId,
+      params.carModelId,
+      params.nickname?.trim() || null,
+      params.licensePlate?.trim() || null,
+      params.customBatteryKwh ? Number(params.customBatteryKwh) : null,
+      now,
+    ]
   );
 
   if (params.setAsActive !== false) {
-    db.prepare(
-      "UPDATE users SET active_vehicle_id = ?, updated_at = ? WHERE line_user_id = ?"
-    ).run(id, now, params.lineUserId);
+    await db.run(
+      "UPDATE users SET active_vehicle_id = ?, updated_at = ? WHERE line_user_id = ?",
+      [id, now, params.lineUserId]
+    );
   }
 
-  return getUserVehicleById(id)!;
+  return (await getUserVehicleById(id))!;
 }
 
-export function setActiveUserVehicle(
+export async function setActiveUserVehicle(
   lineUserId: string,
   vehicleId: string
-): boolean {
-  const db = getDb();
-  const owns = db
-    .prepare("SELECT id FROM user_vehicles WHERE id = ? AND line_user_id = ?")
-    .get(vehicleId, lineUserId);
+): Promise<boolean> {
+  const db = await getDb();
+  const owns = await db.get(
+    "SELECT id FROM user_vehicles WHERE id = ? AND line_user_id = ?",
+    [vehicleId, lineUserId]
+  );
   if (!owns) return false;
 
-  db.prepare(
-    "UPDATE users SET active_vehicle_id = ?, updated_at = ? WHERE line_user_id = ?"
-  ).run(vehicleId, new Date().toISOString(), lineUserId);
+  await db.run(
+    "UPDATE users SET active_vehicle_id = ?, updated_at = ? WHERE line_user_id = ?",
+    [vehicleId, new Date().toISOString(), lineUserId]
+  );
   return true;
 }
 
@@ -537,7 +635,8 @@ function mapSession(row: Record<string, unknown>): ChargingSession {
     pricePerKwh: Number(row.price_per_kwh),
     odometerKm: Number(row.odometer_km),
     previousOdometerKm:
-      row.previous_odometer_km !== null && row.previous_odometer_km !== undefined
+      row.previous_odometer_km !== null &&
+      row.previous_odometer_km !== undefined
         ? Number(row.previous_odometer_km)
         : null,
     distanceSincePrevKm:
@@ -586,21 +685,14 @@ function mapSession(row: Record<string, unknown>): ChargingSession {
   };
 }
 
-export function recalculateVehicleSessions(userVehicleId: string) {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT * FROM charging_sessions
-       WHERE user_vehicle_id = ?
-       ORDER BY odometer_km ASC, created_at ASC`
-    )
-    .all(userVehicleId) as Record<string, unknown>[];
-
-  const updateStmt = db.prepare(`
-    UPDATE charging_sessions
-    SET previous_odometer_km = ?, distance_since_prev_km = ?, actual_kwh = ?, cost_per_km = ?, km_per_kwh = ?
-    WHERE id = ?
-  `);
+export async function recalculateVehicleSessions(userVehicleId: string) {
+  const db = await getDb();
+  const rows = await db.all(
+    `SELECT * FROM charging_sessions
+     WHERE user_vehicle_id = ?
+     ORDER BY odometer_km ASC, created_at ASC`,
+    [userVehicleId]
+  );
 
   let prevOdo: number | null = null;
   for (const row of rows) {
@@ -627,19 +719,17 @@ export function recalculateVehicleSessions(userVehicleId: string) {
       kmPerKwh = metrics.kmPerKwh;
     }
 
-    updateStmt.run(
-      prevOdo,
-      dist,
-      actualKwh,
-      costPerKm,
-      kmPerKwh,
-      String(row.id)
+    await db.run(
+      `UPDATE charging_sessions
+       SET previous_odometer_km = ?, distance_since_prev_km = ?, actual_kwh = ?, cost_per_km = ?, km_per_kwh = ?
+       WHERE id = ?`,
+      [prevOdo, dist, actualKwh, costPerKm, kmPerKwh, String(row.id)]
     );
     prevOdo = odo;
   }
 }
 
-export function createChargingSession(params: {
+export async function createChargingSession(params: {
   lineUserId: string;
   userVehicleId: string;
   carModelId: string;
@@ -652,58 +742,60 @@ export function createChargingSession(params: {
   estimatedCostThb: number;
   stationName?: string | null;
   note?: string | null;
-}): ChargingSession {
-  const db = getDb();
+}): Promise<ChargingSession> {
+  const db = await getDb();
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
 
-  db.prepare(
+  await db.run(
     `INSERT INTO charging_sessions (
       id, line_user_id, user_vehicle_id, car_model_id, battery_kwh_snapshot,
       start_percent, target_percent, price_per_kwh, odometer_km,
       estimated_kwh, estimated_cost_thb, station_name, note, status,
       line_prompt_sent, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_actual', 0, ?)`
-  ).run(
-    id,
-    params.lineUserId,
-    params.userVehicleId,
-    params.carModelId,
-    params.batteryKwhSnapshot,
-    params.startPercent,
-    params.targetPercent,
-    params.pricePerKwh,
-    params.odometerKm,
-    params.estimatedKwh,
-    params.estimatedCostThb,
-    params.stationName?.trim() || null,
-    params.note?.trim() || null,
-    now
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_actual', 0, ?)`,
+    [
+      id,
+      params.lineUserId,
+      params.userVehicleId,
+      params.carModelId,
+      params.batteryKwhSnapshot,
+      params.startPercent,
+      params.targetPercent,
+      params.pricePerKwh,
+      params.odometerKm,
+      params.estimatedKwh,
+      params.estimatedCostThb,
+      params.stationName?.trim() || null,
+      params.note?.trim() || null,
+      now,
+    ]
   );
 
-  recalculateVehicleSessions(params.userVehicleId);
-  return getChargingSessionById(id)!;
+  await recalculateVehicleSessions(params.userVehicleId);
+  return (await getChargingSessionById(id))!;
 }
 
-export function markSessionLinePrompt(
+export async function markSessionLinePrompt(
   sessionId: string,
   sent: boolean,
   mode: "live" | "simulated" | "skipped"
 ) {
-  const db = getDb();
-  db.prepare(
-    "UPDATE charging_sessions SET line_prompt_sent = ?, line_prompt_mode = ? WHERE id = ?"
-  ).run(sent ? 1 : 0, mode, sessionId);
+  const db = await getDb();
+  await db.run(
+    "UPDATE charging_sessions SET line_prompt_sent = ?, line_prompt_mode = ? WHERE id = ?",
+    [sent ? 1 : 0, mode, sessionId]
+  );
 }
 
-export function recordActualCost(params: {
+export async function recordActualCost(params: {
   sessionId: string;
   actualCostThb: number;
   actualKwhOverride?: number | null;
   note?: string | null;
-}): ChargingSession | null {
-  const db = getDb();
-  const existing = getChargingSessionById(params.sessionId);
+}): Promise<ChargingSession | null> {
+  const db = await getDb();
+  const existing = await getChargingSessionById(params.sessionId);
   if (!existing) return null;
 
   const now = new Date().toISOString();
@@ -714,71 +806,72 @@ export function recordActualCost(params: {
     distanceSincePrevKm: existing.distanceSincePrevKm,
   });
 
-  db.prepare(
+  await db.run(
     `UPDATE charging_sessions
      SET actual_cost_thb = ?, actual_kwh = ?, cost_per_km = ?, km_per_kwh = ?,
          note = COALESCE(?, note), status = 'completed', actual_recorded_at = ?
-     WHERE id = ?`
-  ).run(
-    round2(params.actualCostThb),
-    metrics.actualKwh,
-    metrics.costPerKm,
-    metrics.kmPerKwh,
-    params.note !== undefined ? params.note?.trim() || null : null,
-    now,
-    params.sessionId
+     WHERE id = ?`,
+    [
+      round2(params.actualCostThb),
+      metrics.actualKwh,
+      metrics.costPerKm,
+      metrics.kmPerKwh,
+      params.note !== undefined ? params.note?.trim() || null : null,
+      now,
+      params.sessionId,
+    ]
   );
 
-  recalculateVehicleSessions(existing.userVehicleId);
+  await recalculateVehicleSessions(existing.userVehicleId);
   return getChargingSessionById(params.sessionId);
 }
 
-export function getChargingSessionById(id: string): ChargingSession | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT cs.*, cm.brand as car_brand, cm.model as car_model, cm.image_url as car_image_url,
-              uv.nickname as vehicle_nickname, uv.license_plate as license_plate,
-              u.display_name as user_display_name, u.picture_url as user_picture_url
-       FROM charging_sessions cs
-       JOIN car_models cm ON cm.id = cs.car_model_id
-       JOIN user_vehicles uv ON uv.id = cs.user_vehicle_id
-       JOIN users u ON u.line_user_id = cs.line_user_id
-       WHERE cs.id = ?`
-    )
-    .get(id) as Record<string, unknown> | undefined;
+export async function getChargingSessionById(
+  id: string
+): Promise<ChargingSession | null> {
+  const db = await getDb();
+  const row = await db.get(
+    `SELECT cs.*, cm.brand as car_brand, cm.model as car_model, cm.image_url as car_image_url,
+            uv.nickname as vehicle_nickname, uv.license_plate as license_plate,
+            u.display_name as user_display_name, u.picture_url as user_picture_url
+     FROM charging_sessions cs
+     JOIN car_models cm ON cm.id = cs.car_model_id
+     JOIN user_vehicles uv ON uv.id = cs.user_vehicle_id
+     JOIN users u ON u.line_user_id = cs.line_user_id
+     WHERE cs.id = ?`,
+    [id]
+  );
   return row ? mapSession(row) : null;
 }
 
-export function getLatestPendingSessionForUser(
+export async function getLatestPendingSessionForUser(
   lineUserId: string
-): ChargingSession | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT cs.*, cm.brand as car_brand, cm.model as car_model, cm.image_url as car_image_url,
-              uv.nickname as vehicle_nickname, uv.license_plate as license_plate,
-              u.display_name as user_display_name, u.picture_url as user_picture_url
-       FROM charging_sessions cs
-       JOIN car_models cm ON cm.id = cs.car_model_id
-       JOIN user_vehicles uv ON uv.id = cs.user_vehicle_id
-       JOIN users u ON u.line_user_id = cs.line_user_id
-       WHERE cs.line_user_id = ? AND cs.status = 'pending_actual'
-       ORDER BY cs.created_at DESC
-       LIMIT 1`
-    )
-    .get(lineUserId) as Record<string, unknown> | undefined;
+): Promise<ChargingSession | null> {
+  const db = await getDb();
+  const row = await db.get(
+    `SELECT cs.*, cm.brand as car_brand, cm.model as car_model, cm.image_url as car_image_url,
+            uv.nickname as vehicle_nickname, uv.license_plate as license_plate,
+            u.display_name as user_display_name, u.picture_url as user_picture_url
+     FROM charging_sessions cs
+     JOIN car_models cm ON cm.id = cs.car_model_id
+     JOIN user_vehicles uv ON uv.id = cs.user_vehicle_id
+     JOIN users u ON u.line_user_id = cs.line_user_id
+     WHERE cs.line_user_id = ? AND cs.status = 'pending_actual'
+     ORDER BY cs.created_at DESC
+     LIMIT 1`,
+    [lineUserId]
+  );
   return row ? mapSession(row) : null;
 }
 
-export function listChargingSessions(filters: {
+export async function listChargingSessions(filters: {
   lineUserId?: string;
   userVehicleId?: string;
   limit?: number;
-}): ChargingSession[] {
-  const db = getDb();
+}): Promise<ChargingSession[]> {
+  const db = await getDb();
   const where: string[] = [];
-  const params: (string | number)[] = [];
+  const params: unknown[] = [];
 
   if (filters.lineUserId) {
     where.push("cs.line_user_id = ?");
@@ -792,48 +885,47 @@ export function listChargingSessions(filters: {
   const whereClause = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
   const limitClause = filters.limit ? `LIMIT ${Number(filters.limit)}` : "";
 
-  const rows = db
-    .prepare(
-      `SELECT cs.*, cm.brand as car_brand, cm.model as car_model, cm.image_url as car_image_url,
-              uv.nickname as vehicle_nickname, uv.license_plate as license_plate,
-              u.display_name as user_display_name, u.picture_url as user_picture_url
-       FROM charging_sessions cs
-       JOIN car_models cm ON cm.id = cs.car_model_id
-       JOIN user_vehicles uv ON uv.id = cs.user_vehicle_id
-       JOIN users u ON u.line_user_id = cs.line_user_id
-       ${whereClause}
-       ORDER BY cs.created_at DESC
-       ${limitClause}`
-    )
-    .all(...params) as Record<string, unknown>[];
+  const rows = await db.all(
+    `SELECT cs.*, cm.brand as car_brand, cm.model as car_model, cm.image_url as car_image_url,
+            uv.nickname as vehicle_nickname, uv.license_plate as license_plate,
+            u.display_name as user_display_name, u.picture_url as user_picture_url
+     FROM charging_sessions cs
+     JOIN car_models cm ON cm.id = cs.car_model_id
+     JOIN user_vehicles uv ON uv.id = cs.user_vehicle_id
+     JOIN users u ON u.line_user_id = cs.line_user_id
+     ${whereClause}
+     ORDER BY cs.created_at DESC
+     ${limitClause}`,
+    params
+  );
 
   return rows.map(mapSession);
 }
 
-export function deleteChargingSession(
+export async function deleteChargingSession(
   sessionId: string,
   lineUserId?: string
-): boolean {
-  const db = getDb();
-  const existing = getChargingSessionById(sessionId);
+): Promise<boolean> {
+  const db = await getDb();
+  const existing = await getChargingSessionById(sessionId);
   if (!existing) return false;
   if (lineUserId && existing.lineUserId !== lineUserId) return false;
 
-  const res = db
-    .prepare("DELETE FROM charging_sessions WHERE id = ?")
-    .run(sessionId);
-  if (Number(res.changes) > 0) {
-    recalculateVehicleSessions(existing.userVehicleId);
+  const res = await db.run("DELETE FROM charging_sessions WHERE id = ?", [
+    sessionId,
+  ]);
+  if (res.changes > 0) {
+    await recalculateVehicleSessions(existing.userVehicleId);
     return true;
   }
   return false;
 }
 
-export function getVehicleStats(
+export async function getVehicleStats(
   lineUserId: string,
   userVehicleId?: string | null
-): VehicleStats {
-  const sessions = listChargingSessions({
+): Promise<VehicleStats> {
+  const sessions = await listChargingSessions({
     lineUserId,
     userVehicleId: userVehicleId || undefined,
   });
@@ -891,7 +983,7 @@ export function getVehicleStats(
 // LINE Message Logs
 // ==========================================
 
-export function logLineMessage(params: {
+export async function logLineMessage(params: {
   lineUserId: string;
   sessionId?: string | null;
   direction: "outbound" | "inbound";
@@ -901,8 +993,8 @@ export function logLineMessage(params: {
   rawPayload?: unknown;
   status: "sent" | "simulated" | "received" | "failed";
   errorMessage?: string | null;
-}): LineMessageLog {
-  const db = getDb();
+}): Promise<LineMessageLog> {
+  const db = await getDb();
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   const rawStr =
@@ -912,23 +1004,24 @@ export function logLineMessage(params: {
         : JSON.stringify(params.rawPayload)
       : null;
 
-  db.prepare(
+  await db.run(
     `INSERT INTO line_message_logs (
       id, line_user_id, session_id, direction, mode, message_type,
       payload_summary, raw_payload, status, error_message, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    params.lineUserId,
-    params.sessionId ?? null,
-    params.direction,
-    params.mode,
-    params.messageType,
-    params.payloadSummary,
-    rawStr,
-    params.status,
-    params.errorMessage ?? null,
-    now
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      params.lineUserId,
+      params.sessionId ?? null,
+      params.direction,
+      params.mode,
+      params.messageType,
+      params.payloadSummary,
+      rawStr,
+      params.status,
+      params.errorMessage ?? null,
+      now,
+    ]
   );
 
   return {
@@ -946,17 +1039,18 @@ export function logLineMessage(params: {
   };
 }
 
-export function listLineMessageLogs(limit = 50): LineMessageLog[] {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT l.*, u.display_name as user_display_name
-       FROM line_message_logs l
-       LEFT JOIN users u ON u.line_user_id = l.line_user_id
-       ORDER BY l.created_at DESC
-       LIMIT ?`
-    )
-    .all(limit) as Record<string, unknown>[];
+export async function listLineMessageLogs(
+  limit = 50
+): Promise<LineMessageLog[]> {
+  const db = await getDb();
+  const rows = await db.all(
+    `SELECT l.*, u.display_name as user_display_name
+     FROM line_message_logs l
+     LEFT JOIN users u ON u.line_user_id = l.line_user_id
+     ORDER BY l.created_at DESC
+     LIMIT ?`,
+    [limit]
+  );
 
   return rows.map((row) => ({
     id: String(row.id),
@@ -980,18 +1074,12 @@ export function listLineMessageLogs(limit = 50): LineMessageLog[] {
 // Admin Analytics & Customer Summaries
 // ==========================================
 
-export function getAdminOverview() {
-  const db = getDb();
-  const userCount = (
-    db.prepare("SELECT COUNT(*) as cnt FROM users").get() as { cnt: number }
-  ).cnt;
-  const carCount = (
-    db
-      .prepare("SELECT COUNT(*) as cnt FROM car_models WHERE is_active = 1")
-      .get() as { cnt: number }
-  ).cnt;
-  const sessionAgg = db
-    .prepare(
+export async function getAdminOverview() {
+  const db = await getDb();
+  const [userRow, carRow, sessionAgg] = await Promise.all([
+    db.get("SELECT COUNT(*) as cnt FROM users"),
+    db.get("SELECT COUNT(*) as cnt FROM car_models WHERE is_active = 1"),
+    db.get(
       `SELECT
          COUNT(*) as total_sessions,
          SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed_sessions,
@@ -1001,63 +1089,67 @@ export function getAdminOverview() {
          COALESCE(SUM(CASE WHEN status = 'completed' AND distance_since_prev_km > 0 THEN distance_since_prev_km ELSE 0 END), 0) as total_distance,
          COALESCE(SUM(CASE WHEN status = 'completed' AND distance_since_prev_km > 0 THEN actual_cost_thb ELSE 0 END), 0) as leg_cost
        FROM charging_sessions`
-    )
-    .get() as Record<string, unknown>;
+    ),
+  ]);
 
-  const totalDistance = Number(sessionAgg.total_distance || 0);
-  const legCost = Number(sessionAgg.leg_cost || 0);
+  const totalDistance = Number(sessionAgg?.total_distance || 0);
+  const legCost = Number(sessionAgg?.leg_cost || 0);
 
   return {
-    totalUsers: userCount,
-    totalActiveCars: carCount,
-    totalSessions: Number(sessionAgg.total_sessions || 0),
-    completedSessions: Number(sessionAgg.completed_sessions || 0),
-    pendingSessions: Number(sessionAgg.pending_sessions || 0),
-    totalActualCostThb: round2(Number(sessionAgg.total_actual_cost || 0)),
-    totalActualKwh: round2(Number(sessionAgg.total_actual_kwh || 0)),
+    totalUsers: Number(userRow?.cnt || 0),
+    totalActiveCars: Number(carRow?.cnt || 0),
+    totalSessions: Number(sessionAgg?.total_sessions || 0),
+    completedSessions: Number(sessionAgg?.completed_sessions || 0),
+    pendingSessions: Number(sessionAgg?.pending_sessions || 0),
+    totalActualCostThb: round2(Number(sessionAgg?.total_actual_cost || 0)),
+    totalActualKwh: round2(Number(sessionAgg?.total_actual_kwh || 0)),
     totalDistanceKm: round2(totalDistance),
     avgCostPerKm: totalDistance > 0 ? round2(legCost / totalDistance) : null,
   };
 }
 
-export function listAdminCustomers(): AdminCustomerSummary[] {
-  const db = getDb();
-  const users = db
-    .prepare("SELECT * FROM users ORDER BY updated_at DESC")
-    .all() as Record<string, unknown>[];
+export async function listAdminCustomers(): Promise<AdminCustomerSummary[]> {
+  const db = await getDb();
+  const users = await db.all("SELECT * FROM users ORDER BY updated_at DESC");
 
-  return users.map((u) => {
-    const lineUserId = String(u.line_user_id);
-    const vehicles = listUserVehicles(lineUserId);
-    const activeVehicle =
-      vehicles.find((v) => v.id === String(u.active_vehicle_id || "")) ||
-      vehicles[0] ||
-      null;
-    const stats = getVehicleStats(lineUserId);
-    const latestSession = db
-      .prepare(
-        "SELECT created_at FROM charging_sessions WHERE line_user_id = ? ORDER BY created_at DESC LIMIT 1"
-      )
-      .get(lineUserId) as { created_at?: string } | undefined;
+  return Promise.all(
+    users.map(async (u) => {
+      const lineUserId = String(u.line_user_id);
+      const [vehicles, stats, latestSession] = await Promise.all([
+        listUserVehicles(lineUserId),
+        getVehicleStats(lineUserId),
+        db.get(
+          "SELECT created_at FROM charging_sessions WHERE line_user_id = ? ORDER BY created_at DESC LIMIT 1",
+          [lineUserId]
+        ),
+      ]);
 
-    return {
-      lineUserId,
-      displayName: String(u.display_name),
-      pictureUrl: u.picture_url ? String(u.picture_url) : null,
-      createdAt: String(u.created_at),
-      updatedAt: String(u.updated_at),
-      activeCarLabel: activeVehicle
-        ? `${activeVehicle.brand} ${activeVehicle.model} (${activeVehicle.effectiveBatteryKwh} kWh)`
-        : null,
-      activeCarImageUrl: activeVehicle?.imageUrl ?? null,
-      vehicleCount: vehicles.length,
-      sessionCount: stats.totalSessions,
-      completedSessionCount: stats.completedSessions,
-      totalActualCostThb: stats.totalActualCostThb,
-      totalActualKwh: stats.totalActualKwh,
-      totalDistanceKm: stats.totalDistanceKm,
-      avgCostPerKm: stats.avgCostPerKm,
-      lastSessionAt: latestSession?.created_at ?? null,
-    };
-  });
+      const activeVehicle =
+        vehicles.find((v) => v.id === String(u.active_vehicle_id || "")) ||
+        vehicles[0] ||
+        null;
+
+      return {
+        lineUserId,
+        displayName: String(u.display_name),
+        pictureUrl: u.picture_url ? String(u.picture_url) : null,
+        createdAt: String(u.created_at),
+        updatedAt: String(u.updated_at),
+        activeCarLabel: activeVehicle
+          ? `${activeVehicle.brand} ${activeVehicle.model} (${activeVehicle.effectiveBatteryKwh} kWh)`
+          : null,
+        activeCarImageUrl: activeVehicle?.imageUrl ?? null,
+        vehicleCount: vehicles.length,
+        sessionCount: stats.totalSessions,
+        completedSessionCount: stats.completedSessions,
+        totalActualCostThb: stats.totalActualCostThb,
+        totalActualKwh: stats.totalActualKwh,
+        totalDistanceKm: stats.totalDistanceKm,
+        avgCostPerKm: stats.avgCostPerKm,
+        lastSessionAt: latestSession?.created_at
+          ? String(latestSession.created_at)
+          : null,
+      };
+    })
+  );
 }

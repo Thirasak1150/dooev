@@ -61,7 +61,7 @@ export async function PATCH(
       if (body.isActive !== undefined) updates.isActive = Boolean(body.isActive);
     }
 
-    const updated = updateCarModel(id, updates);
+    const updated = await updateCarModel(id, updates);
     if (!updated) {
       return NextResponse.json({ error: "ไม่พบรุ่นรถที่ต้องการแก้ไข" }, { status: 404 });
     }
@@ -87,7 +87,7 @@ export async function DELETE(
     }
 
     const { id } = await context.params;
-    const result = deleteCarModel(id);
+    const result = await deleteCarModel(id);
     if (!result.deleted && !result.archived) {
       return NextResponse.json({ error: "ไม่พบรุ่นรถนี้" }, { status: 404 });
     }

@@ -31,7 +31,7 @@ export async function PATCH(
       );
     }
 
-    const existing = getChargingSessionById(id);
+    const existing = await getChargingSessionById(id);
     if (!existing) {
       return NextResponse.json(
         { error: "ไม่พบรายการชาร์จนี้" },
@@ -43,7 +43,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const updated = recordActualCost({
+    const updated = await recordActualCost({
       sessionId: id,
       actualCostThb,
       actualKwhOverride,
@@ -57,12 +57,12 @@ export async function PATCH(
       );
     }
 
-    const sessions = listChargingSessions({
+    const sessions = await listChargingSessions({
       lineUserId: updated.lineUserId,
       userVehicleId: updated.userVehicleId,
       limit: 100,
     });
-    const stats = getVehicleStats(updated.lineUserId, updated.userVehicleId);
+    const stats = await getVehicleStats(updated.lineUserId, updated.userVehicleId);
 
     return NextResponse.json({ session: updated, sessions, stats });
   } catch (err) {

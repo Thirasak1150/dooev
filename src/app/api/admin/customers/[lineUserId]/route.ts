@@ -19,14 +19,16 @@ export async function GET(
   }
 
   const { lineUserId } = await context.params;
-  const user = getUserById(lineUserId);
+  const user = await getUserById(lineUserId);
   if (!user) {
     return NextResponse.json({ error: "ไม่พบข้อมูลลูกค้า" }, { status: 404 });
   }
 
-  const vehicles = listUserVehicles(lineUserId);
-  const sessions = listChargingSessions({ lineUserId, limit: 200 });
-  const stats = getVehicleStats(lineUserId);
+  const [vehicles, sessions, stats] = await Promise.all([
+    listUserVehicles(lineUserId),
+    listChargingSessions({ lineUserId, limit: 200 }),
+    getVehicleStats(lineUserId),
+  ]);
 
   return NextResponse.json({ user, vehicles, sessions, stats });
 }

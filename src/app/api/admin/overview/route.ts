@@ -16,11 +16,14 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const overview = getAdminOverview();
-  const customers = listAdminCustomers();
-  const cars = listCarModels(true);
-  const recentSessions = listChargingSessions({ limit: 50 });
-  const lineLogs = listLineMessageLogs(40);
+  const [overview, customers, cars, recentSessions, lineLogs] =
+    await Promise.all([
+      getAdminOverview(),
+      listAdminCustomers(),
+      listCarModels(true),
+      listChargingSessions({ limit: 50 }),
+      listLineMessageLogs(40),
+    ]);
 
   return NextResponse.json({
     overview,

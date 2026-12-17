@@ -10,7 +10,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const includeAll = searchParams.get("all") === "1";
     const isAdmin = includeAll ? await isAdminAuthenticated() : false;
-    const cars = listCarModels(includeAll && isAdmin);
+    const cars = await listCarModels(includeAll && isAdmin);
     return NextResponse.json({ cars });
   } catch (err) {
     console.error("GET /api/cars error:", err);
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const car = createCarModel({
+    const car = await createCarModel({
       brand,
       model,
       batteryKwh,

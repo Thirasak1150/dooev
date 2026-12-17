@@ -13,7 +13,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const session = getChargingSessionById(id);
+  const session = await getChargingSessionById(id);
   if (!session) {
     return NextResponse.json({ error: "ไม่พบรายการชาร์จ" }, { status: 404 });
   }
@@ -29,12 +29,12 @@ export async function DELETE(
     const { searchParams } = new URL(request.url);
     const lineUserId = searchParams.get("lineUserId")?.trim() || undefined;
 
-    const existing = getChargingSessionById(id);
+    const existing = await getChargingSessionById(id);
     if (!existing) {
       return NextResponse.json({ error: "ไม่พบรายการชาร์จ" }, { status: 404 });
     }
 
-    const deleted = deleteChargingSession(id, lineUserId);
+    const deleted = await deleteChargingSession(id, lineUserId);
     if (!deleted) {
       return NextResponse.json(
         { error: "ไม่สามารถลบรายการชาร์จนี้ได้" },
@@ -42,12 +42,12 @@ export async function DELETE(
       );
     }
 
-    const sessions = listChargingSessions({
+    const sessions = await listChargingSessions({
       lineUserId: existing.lineUserId,
       userVehicleId: existing.userVehicleId,
       limit: 100,
     });
-    const stats = getVehicleStats(existing.lineUserId, existing.userVehicleId);
+    const stats = await getVehicleStats(existing.lineUserId, existing.userVehicleId);
 
     return NextResponse.json({ deleted: true, sessions, stats });
   } catch (err) {

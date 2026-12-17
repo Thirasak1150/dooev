@@ -26,6 +26,6 @@ export default async function HomePage({
     redirect(`/liff${qs.toString() ? `?${qs.toString()}` : ""}`);
   }
 
-  const cars = listCarModels(false);
+  const cars = await listCarModels(false);
   return <LandingPage cars={cars} />;
 }

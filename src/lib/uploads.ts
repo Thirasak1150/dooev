@@ -25,12 +25,28 @@ const EXT_TO_MIME: Record<string, string> = {
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
 export async function saveCarImageFile(file: File): Promise<string> {
-  const ext = ALLOWED_MIME_TO_EXT[file.type.toLowerCase()];
+  const mime = file.type.toLowerCase();
+  const ext = ALLOWED_MIME_TO_EXT[mime];
   if (!ext) {
-    throw new Error("รองรับเฉพาะไฟล์รูปภาพ JPG, PNG, WEBP, GIF หรือ SVG เท่านั้น");
+    throw new Error(
+      "รองรับเฉพาะไฟล์รูปภาพ JPG, PNG, WEBP, GIF หรือ SVG เท่านั้น"
+    );
   }
   if (file.size > MAX_IMAGE_SIZE_BYTES) {
     throw new Error("ขนาดไฟล์รูปภาพต้องไม่เกิน 5 MB");
+  }
+
+  const arrayBuffer = await file.arrayBuffer();
+  const buffer = Buffer.from(arrayBuffer);
+
+  // On Vercel / serverless Postgres, store as Data URI directly in the database
+  // so images persist across stateless instances without read-only FS errors.
+  const useInlineDataUri = Boolean(
+    process.env.VERCEL || process.env.DATABASE_URL || process.env.POSTGRES_URL
+  );
+  if (useInlineDataUri) {
+    const normalizedMime = mime === "image/jpg" ? "image/jpeg" : mime;
+    return `data:${normalizedMime};base64,${buffer.toString("base64")}`;
   }
 
   if (!fs.existsSync(UPLOAD_ROOT)) {
@@ -39,8 +55,7 @@ export async function saveCarImageFile(file: File): Promise<string> {
 
   const filename = `car-${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
   const fullPath = path.join(UPLOAD_ROOT, filename);
-  const arrayBuffer = await file.arrayBuffer();
-  fs.writeFileSync(fullPath, Buffer.from(arrayBuffer));
+  fs.writeFileSync(fullPath, buffer);
 
   return `/api/uploads/${filename}`;
 }
@@ -49,7 +64,6 @@ export function resolveUploadedCarImage(filename: string): {
   filePath: string;
   contentType: string;
 } | null {
-  // Prevent path traversal
   const safeName = path.basename(filename);
   if (safeName !== filename || safeName.includes("..")) {
     return null;

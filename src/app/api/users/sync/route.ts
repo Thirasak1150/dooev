@@ -23,26 +23,26 @@ export async function POST(request: Request) {
       );
     }
 
-    const user = upsertUser({
+    const user = await upsertUser({
       lineUserId,
       displayName,
       pictureUrl,
       statusMessage,
     });
 
-    const vehicles = listUserVehicles(lineUserId);
+    const vehicles = await listUserVehicles(lineUserId);
     const activeVehicle =
       vehicles.find((v) => v.id === user.activeVehicleId) || vehicles[0] || null;
 
     const sessions = activeVehicle
-      ? listChargingSessions({
+      ? await listChargingSessions({
           lineUserId,
           userVehicleId: activeVehicle.id,
           limit: 100,
         })
       : [];
 
-    const stats = getVehicleStats(lineUserId, activeVehicle?.id);
+    const stats = await getVehicleStats(lineUserId, activeVehicle?.id);
 
     return NextResponse.json({
       user,

@@ -18,8 +18,8 @@ export async function GET(request: Request) {
   if (!lineUserId) {
     return NextResponse.json({ error: "ต้องระบุ lineUserId" }, { status: 400 });
   }
-  const user = getUserById(lineUserId);
-  const vehicles = listUserVehicles(lineUserId);
+  const user = await getUserById(lineUserId);
+  const vehicles = await listUserVehicles(lineUserId);
   return NextResponse.json({ user, vehicles });
 }
 
@@ -42,20 +42,20 @@ export async function POST(request: Request) {
       );
     }
 
-    const carModel = getCarModelById(carModelId);
+    const carModel = await getCarModelById(carModelId);
     if (!carModel) {
       return NextResponse.json({ error: "ไม่พบรุ่นรถที่เลือก" }, { status: 404 });
     }
 
     // Ensure user exists
-    if (!getUserById(lineUserId)) {
-      upsertUser({
+    if (!(await getUserById(lineUserId))) {
+      await upsertUser({
         lineUserId,
         displayName: String(body.displayName || "ผู้ใช้ EV"),
       });
     }
 
-    const vehicle = addOrSelectUserVehicle({
+    const vehicle = await addOrSelectUserVehicle({
       lineUserId,
       carModelId,
       nickname,
@@ -64,13 +64,13 @@ export async function POST(request: Request) {
       setAsActive: true,
     });
 
-    const vehicles = listUserVehicles(lineUserId);
-    const sessions = listChargingSessions({
+    const vehicles = await listUserVehicles(lineUserId);
+    const sessions = await listChargingSessions({
       lineUserId,
       userVehicleId: vehicle.id,
       limit: 100,
     });
-    const stats = getVehicleStats(lineUserId, vehicle.id);
+    const stats = await getVehicleStats(lineUserId, vehicle.id);
 
     return NextResponse.json(
       { vehicle, vehicles, sessions, stats },
@@ -98,19 +98,19 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const ok = setActiveUserVehicle(lineUserId, vehicleId);
+    const ok = await setActiveUserVehicle(lineUserId, vehicleId);
     if (!ok) {
       return NextResponse.json({ error: "ไม่พบรถคันนี้ในบัญชีผู้ใช้" }, { status: 404 });
     }
 
-    const vehicles = listUserVehicles(lineUserId);
+    const vehicles = await listUserVehicles(lineUserId);
     const activeVehicle = vehicles.find((v) => v.id === vehicleId) || null;
-    const sessions = listChargingSessions({
+    const sessions = await listChargingSessions({
       lineUserId,
       userVehicleId: vehicleId,
       limit: 100,
     });
-    const stats = getVehicleStats(lineUserId, vehicleId);
+    const stats = await getVehicleStats(lineUserId, vehicleId);
 
     return NextResponse.json({ activeVehicle, vehicles, sessions, stats });
   } catch (err) {

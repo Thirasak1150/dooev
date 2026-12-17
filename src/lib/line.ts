@@ -338,8 +338,8 @@ export async function sendActualCostFollowUpMessage(
   const isDemoUser = session.lineUserId.startsWith("demo_");
 
   if (!token || isDemoUser) {
-    markSessionLinePrompt(session.id, true, "simulated");
-    logLineMessage({
+    await markSessionLinePrompt(session.id, true, "simulated");
+    await logLineMessage({
       lineUserId: session.lineUserId,
       sessionId: session.id,
       direction: "outbound",
@@ -367,8 +367,8 @@ export async function sendActualCostFollowUpMessage(
 
     if (!res.ok) {
       const errText = await res.text();
-      markSessionLinePrompt(session.id, false, "live");
-      logLineMessage({
+      await markSessionLinePrompt(session.id, false, "live");
+      await logLineMessage({
         lineUserId: session.lineUserId,
         sessionId: session.id,
         direction: "outbound",
@@ -387,8 +387,8 @@ export async function sendActualCostFollowUpMessage(
       };
     }
 
-    markSessionLinePrompt(session.id, true, "live");
-    logLineMessage({
+    await markSessionLinePrompt(session.id, true, "live");
+    await logLineMessage({
       lineUserId: session.lineUserId,
       sessionId: session.id,
       direction: "outbound",
@@ -401,8 +401,8 @@ export async function sendActualCostFollowUpMessage(
     return { sent: true, mode: "live", messagePreview: preview };
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : "Unknown LINE error";
-    markSessionLinePrompt(session.id, false, "live");
-    logLineMessage({
+    await markSessionLinePrompt(session.id, false, "live");
+    await logLineMessage({
       lineUserId: session.lineUserId,
       sessionId: session.id,
       direction: "outbound",

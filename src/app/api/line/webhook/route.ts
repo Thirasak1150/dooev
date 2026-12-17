@@ -70,7 +70,7 @@ export async function POST(request: Request) {
       if (event.type === "message" && event.message?.type === "text") {
         const text = (event.message.text || "").trim();
 
-        logLineMessage({
+        await logLineMessage({
           lineUserId: userId,
           direction: "inbound",
           mode: process.env.LINE_CHANNEL_ACCESS_TOKEN ? "live" : "simulated",
@@ -82,12 +82,12 @@ export async function POST(request: Request) {
 
         // Parse numeric actual cost reply, e.g. "285", "285.50", "285 บาท", "จ่ายจริง 320"
         const numericMatch = text.match(/(\d+(?:\.\d{1,2})?)/);
-        const pendingSession = getLatestPendingSessionForUser(userId);
+        const pendingSession = await getLatestPendingSessionForUser(userId);
 
         if (numericMatch && pendingSession) {
           const actualCostThb = Number(numericMatch[1]);
           if (Number.isFinite(actualCostThb) && actualCostThb > 0) {
-            const updated = recordActualCost({
+            const updated = await recordActualCost({
               sessionId: pendingSession.id,
               actualCostThb,
             });
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
               if (replyToken) {
                 await replyLineMessage(replyToken, [flexReply]);
               }
-              logLineMessage({
+              await logLineMessage({
                 lineUserId: userId,
                 sessionId: updated.id,
                 direction: "outbound",
@@ -122,7 +122,7 @@ export async function POST(request: Request) {
           text.includes("สรุป") ||
           text.toLowerCase().includes("stat")
         ) {
-          const stats = getVehicleStats(userId);
+          const stats = await getVehicleStats(userId);
           if (replyToken) {
             await replyLineMessage(replyToken, [
               {
