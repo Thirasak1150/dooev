@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  BatteryCharging,
   Calculator,
   Car,
   CheckCircle2,
@@ -14,6 +13,7 @@ import {
   Smartphone,
   Zap,
 } from "lucide-react";
+import { getLineConfigPublic } from "@/lib/line-links";
 import type { CarModel } from "@/lib/types";
 import { MiniCalculator } from "./MiniCalculator";
 
@@ -73,11 +73,44 @@ const STEPS = [
   },
 ] as const;
 
+function LineCta({
+  href,
+  external,
+  className,
+  children,
+}: {
+  href: string;
+  external: boolean;
+  className: string;
+  children: React.ReactNode;
+}) {
+  if (external) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+      >
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
+}
+
 export function LandingPage({ cars }: LandingPageProps) {
   const uniqueBrands = Array.from(new Set(cars.map((c) => c.brand))).slice(
     0,
     10
   );
+  const { primaryLineUrl } = getLineConfigPublic();
+  const lineHref = primaryLineUrl || "/liff";
+  const isExternalLine = Boolean(primaryLineUrl);
 
   return (
     <main className="min-h-screen bg-[#ffffff] text-[#1d1d1f] antialiased">
@@ -118,12 +151,14 @@ export function LandingPage({ cars }: LandingPageProps) {
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <Link
-              href="/liff"
-              className="rounded-full bg-[#0071e3] px-4 py-1.5 text-xs font-medium text-white transition hover:bg-[#0077ed]"
+            <LineCta
+              href={lineHref}
+              external={isExternalLine}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#06C755] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#05b34c]"
             >
-              เปิดแอป DooEV
-            </Link>
+              <MessageCircle className="h-3.5 w-3.5" />
+              ใช้งานผ่าน LINE
+            </LineCta>
           </div>
         </div>
       </header>
@@ -154,16 +189,18 @@ export function LandingPage({ cars }: LandingPageProps) {
 
           {/* Hero CTAs */}
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5 sm:gap-5">
-            <Link
-              href="/liff"
-              className="relative overflow-hidden inline-flex h-11 items-center gap-2 rounded-full bg-[#0071e3] px-7 text-sm font-medium text-white shadow-sm transition hover:bg-[#0077ed]"
+            <LineCta
+              href={lineHref}
+              external={isExternalLine}
+              className="relative overflow-hidden inline-flex h-11 items-center gap-2 rounded-full bg-[#06C755] px-7 text-sm font-semibold text-white shadow-sm transition hover:bg-[#05b34c]"
             >
               <span className="shine-overlay pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
               <span className="relative z-10 flex items-center gap-2">
-                เปิดทดลองใช้งานเลย
+                <MessageCircle className="h-4 w-4" />
+                เปิดใช้งานผ่าน LINE LIFF
                 <ArrowRight className="h-4 w-4" />
               </span>
-            </Link>
+            </LineCta>
 
             <a
               href="#try"
@@ -176,7 +213,7 @@ export function LandingPage({ cars }: LandingPageProps) {
               href="#how"
               className="inline-flex items-center gap-0.5 text-sm font-medium text-[#06c] transition hover:underline"
             >
-              ดูวิธีใช้งาน
+              วิธีเปิดใช้ใน LINE
               <ChevronRight className="h-4 w-4" />
             </a>
           </div>
@@ -417,13 +454,14 @@ export function LandingPage({ cars }: LandingPageProps) {
           </div>
 
           <div className="mt-12 text-center">
-            <Link
-              href="/liff"
-              className="inline-flex items-center gap-1 text-sm font-medium text-[#06c] transition hover:underline"
+            <LineCta
+              href={lineHref}
+              external={isExternalLine}
+              className="inline-flex items-center gap-1 text-sm font-medium text-[#059669] transition hover:underline"
             >
-              ลองเปิดหน้าแอป LINE LIFF
+              เปิดใช้งาน DooEV ผ่าน LINE LIFF
               <ChevronRight className="h-4 w-4" />
-            </Link>
+            </LineCta>
           </div>
         </div>
       </section>
@@ -449,13 +487,14 @@ export function LandingPage({ cars }: LandingPageProps) {
             รู้ค่าชาร์จก่อนเริ่ม เก็บเลขไมล์ทุกทริป และรู้ค่าไฟจริงบาท/กม. ผ่าน LINE ของคุณ
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/liff"
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0071e3] px-7 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0077ed]"
+            <LineCta
+              href={lineHref}
+              external={isExternalLine}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#06C755] px-7 text-sm font-bold text-white shadow-sm transition hover:bg-[#05b34c]"
             >
-              <BatteryCharging className="h-4 w-4" />
-              เปิดใช้งาน DooEV เลย
-            </Link>
+              <MessageCircle className="h-4.5 w-4.5" />
+              เปิดใช้งานผ่าน LINE LIFF
+            </LineCta>
           </div>
         </div>
       </section>
@@ -477,9 +516,13 @@ export function LandingPage({ cars }: LandingPageProps) {
             <a href="#try" className="hover:text-foreground transition">
               ทดลองคำนวณ
             </a>
-            <Link href="/liff" className="hover:text-foreground transition">
-              เปิดแอป DooEV
-            </Link>
+            <LineCta
+              href={lineHref}
+              external={isExternalLine}
+              className="hover:text-foreground transition"
+            >
+              ใช้งานผ่าน LINE LIFF
+            </LineCta>
           </div>
         </div>
       </footer>

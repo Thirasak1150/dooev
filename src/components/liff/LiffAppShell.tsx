@@ -7,6 +7,7 @@ import {
   BatteryCharging,
   Car,
   History,
+  MessageCircle,
 } from "lucide-react";
 import { initLiffIdentity, type LiffIdentity } from "@/lib/liff-client";
 import type {
@@ -20,6 +21,7 @@ import { CarSelector } from "./CarSelector";
 import { ChargeCalculator } from "./ChargeCalculator";
 import { HistoryView } from "./HistoryView";
 import { LineFollowupToast } from "./LineFollowupToast";
+import { LineLiffGate } from "./LineLiffGate";
 
 type TabKey = "calculate" | "history" | "cars";
 
@@ -52,6 +54,9 @@ export function LiffAppShell() {
     mode: "live" | "simulated";
   } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [allowBrowserPreview, setAllowBrowserPreview] = useState(
+    () => searchParams.get("preview") === "1" || Boolean(searchParams.get("sessionId"))
+  );
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -269,8 +274,31 @@ export function LiffAppShell() {
     );
   }
 
+  if (!identity?.isInClient && !allowBrowserPreview) {
+    return <LineLiffGate onEnterPreview={() => setAllowBrowserPreview(true)} />;
+  }
+
   return (
     <div className="min-h-screen bg-background pb-24">
+      {/* Banner when previewing outside LINE app */}
+      {!identity?.isInClient && (
+        <div className="border-b border-emerald-200 bg-[#f0fdf4] px-4 py-2 text-center">
+          <div className="mx-auto flex max-w-md items-center justify-between gap-2 text-[11px]">
+            <span className="flex items-center gap-1.5 font-medium text-emerald-800 truncate">
+              <MessageCircle className="h-3.5 w-3.5 shrink-0 text-[#06C755]" />
+              โหมดตัวอย่าง — แนะนำเปิดใช้งานจริงผ่าน LINE LIFF
+            </span>
+            <button
+              type="button"
+              onClick={() => setAllowBrowserPreview(false)}
+              className="shrink-0 rounded-full bg-[#06C755] px-2.5 py-0.5 text-[10px] font-bold text-white hover:bg-[#05b34c]"
+            >
+              เปิดใน LINE
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Frosted glass navbar — Apple / OCPP-Plankton style */}
       <header className="sticky top-0 z-30 border-b border-black/[.08] bg-[rgba(251,251,253,.82)] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-[rgba(15,15,19,.82)]">
         <div className="mx-auto flex h-12 max-w-md items-center justify-between px-4">

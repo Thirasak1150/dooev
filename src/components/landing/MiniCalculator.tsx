@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BatteryCharging, Gauge, Zap } from "lucide-react";
+import { ArrowRight, MessageCircle, Gauge, Zap } from "lucide-react";
 import {
   calculateChargeEstimate,
   formatNumber,
   formatThb,
   THAI_STATION_PRICE_PRESETS,
 } from "@/lib/ev-calc";
+import { getLineConfigPublic } from "@/lib/line-links";
 import type { CarModel } from "@/lib/types";
 
 interface MiniCalculatorProps {
@@ -253,19 +254,39 @@ export function MiniCalculator({ cars }: MiniCalculatorProps) {
             </div>
 
             <div className="mt-4 space-y-2">
-              <Link
-                href="/liff"
-                className="relative overflow-hidden flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm transition hover:opacity-95"
-              >
-                <span className="shine-overlay pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
-                <span className="relative z-10 flex items-center gap-1.5">
-                  <BatteryCharging className="h-4 w-4" />
-                  เปิดใช้งานเต็มรูปแบบ & บันทึกเลขไมล์
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </Link>
+              {(() => {
+                const { primaryLineUrl } = getLineConfigPublic();
+                const href = primaryLineUrl || "/liff";
+                const isExternal = Boolean(primaryLineUrl);
+                const cls =
+                  "relative overflow-hidden flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-[#06C755] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#05b34c]";
+                const inner = (
+                  <>
+                    <span className="shine-overlay pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+                    <span className="relative z-10 flex items-center gap-1.5">
+                      <MessageCircle className="h-4 w-4" />
+                      บันทึกประวัติจริงผ่าน LINE LIFF
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </>
+                );
+                return isExternal ? (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cls}
+                  >
+                    {inner}
+                  </a>
+                ) : (
+                  <Link href={href} className={cls}>
+                    {inner}
+                  </Link>
+                );
+              })()}
               <p className="text-center text-[11px] text-muted-foreground">
-                บันทึกประวัติจริง + LINE ถามยอดจ่ายจริงหลังชาร์จเสร็จ
+                เปิดผ่าน LINE เพื่อเก็บเลขไมล์ + รับข้อความถามยอดจ่ายจริงอัตโนมัติ
               </p>
             </div>
           </div>
